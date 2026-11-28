@@ -1,0 +1,281 @@
+
+/* =========================================
+   TAMAULA CLUB DASHBOARD
+========================================= */
+
+.club-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 25px 28px;
+  margin-bottom: 28px;
+  background: #ffffff;
+  border: 1px solid #e7eee7;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(20, 55, 30, 0.045);
+}
+
+.club-identity {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  min-width: 0;
+}
+
+.club-logo {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #eaf2e9;
+  border: 1px solid #dce9dc;
+  color: #174d2b;
+}
+
+.club-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7px;
+}
+
+.club-brand-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #729078;
+  margin-bottom: 7px;
+}
+
+.club-identity h1 {
+  font-size: clamp(21px, 3vw, 30px);
+  line-height: 1.2;
+  color: #173c25;
+  margin: 0 0 7px;
+  font-weight: 850;
+}
+
+.club-identity p {
+  color: #7b8a7e;
+  font-size: 13px;
+  margin: 0;
+}
+
+.club-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.club-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.club-action-button:hover {
+  transform: translateY(-2px);
+}
+
+.refresh-button {
+  color: #174d2b;
+  background: #edf4eb;
+}
+
+.logout-button {
+  color: #fff;
+  background: #a52e28;
+}
+
+/* Main layout */
+
+.club-dashboard-layout {
+  gap: 24px !important;
+  grid-template-columns: 250px minmax(0, 1fr) !important;
+}
+
+.club-sidebar {
+  background: linear-gradient(165deg, #173c25, #102c1b) !important;
+  border-radius: 20px !important;
+  padding: 18px !important;
+  box-shadow: 0 12px 30px rgba(14, 48, 25, .13);
+}
+
+.club-sidebar button {
+  transition: .2s ease;
+}
+
+.club-sidebar button:hover {
+  background: rgba(255,255,255,.11) !important;
+  color: #ffffff !important;
+}
+
+.club-sidebar button[style*="213"] {
+  color: #173c25;
+}
+
+/* Stats */
+
+.club-stat-card {
+  border: 1px solid #e8eee7 !important;
+  border-radius: 17px !important;
+  padding: 23px !important;
+  box-shadow: 0 6px 22px rgba(20, 55, 30, .035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.club-stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 26px rgba(20, 55, 30, .08);
+}
+
+.club-stat-card strong {
+  color: #173c25;
+}
+
+/* Panels */
+
+.club-panel {
+  border: 1px solid #e8eee7 !important;
+  border-radius: 18px !important;
+  padding: 25px !important;
+  box-shadow: 0 6px 24px rgba(20, 55, 30, .035);
+}
+
+.club-panel h2 {
+  color: #173c25;
+  letter-spacing: -.3px;
+}
+
+.club-data-card {
+  border: 1px solid #e8eee7 !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  transition: .2s ease;
+}
+
+.club-data-card:hover {
+  border-color: #b8d2b7 !important;
+  transform: translateY(-3px);
+  box-shadow: 0 9px 22px rgba(20, 55, 30, .06);
+}
+
+/* Tables */
+
+.club-panel table {
+  border-spacing: 0;
+}
+
+.club-panel thead th {
+  background: #f6f9f5;
+  color: #718078;
+  font-weight: 800;
+}
+
+.club-panel tbody tr:hover {
+  background: #f8fbf7;
+}
+
+.club-panel tbody td {
+  color: #34483a;
+}
+
+/* Player pictures */
+
+.club-panel img {
+  flex-shrink: 0;
+}
+
+/* Status labels */
+
+.club-panel span[style*="border-radius"] {
+  white-space: nowrap;
+}
+
+/* Buttons */
+
+.club-panel button {
+  transition: .2s ease;
+}
+
+.club-panel button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  .club-dashboard-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .club-sidebar {
+    position: static !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .club-sidebar > div:first-child,
+  .club-sidebar > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .club-sidebar button {
+    margin: 0 !important;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .club-topbar {
+    padding: 18px;
+    border-radius: 15px;
+  }
+
+  .club-identity {
+    align-items: flex-start;
+  }
+
+  .club-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+  }
+
+  .club-topbar-actions {
+    width: 100%;
+  }
+
+  .club-action-button {
+    flex: 1;
+    padding: 11px 10px;
+  }
+
+  .club-panel {
+    padding: 17px !important;
+  }
+
+  .club-sidebar {
+    padding: 12px !important;
+  }
+
+  .club-sidebar button {
+    padding: 11px 8px !important;
+  }
+}

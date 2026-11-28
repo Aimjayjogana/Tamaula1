@@ -1,0 +1,2 @@
+import mongoose from 'mongoose';
+const schema=new mongoose.Schema({competition:{type:mongoose.Schema.Types.ObjectId,ref:'Competition',required:true},club:{type:mongoose.Schema.Types.ObjectId,ref:'Club',required:true},status:{type:String,enum:['pending','approved','rejected'],default:'pending'}},{timestamps:true}); schema.index({competition:1,club:1},{unique:true}); export default mongoose.model('CompetitionRegistration',schema);
