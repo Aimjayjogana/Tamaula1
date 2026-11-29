@@ -160,6 +160,113 @@ textarea {
   }
 }
 
+.club-crest {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  margin: 0 auto 10px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #16a34a;
+}
+
+.club-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 5px;
+}
+
+.mobile-auth-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-auth-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+}
+
+/* =====================================================
+   MATCH CARD CLUB LOGOS
+===================================================== */
+
+.club-crest {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin: 0 auto 10px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #14532d;
+  border: 1px solid #e2e8f0;
+}
+
+.club-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 5px;
+  display: block;
+}
+
+/* =====================================================
+   MOBILE AUTHENTICATION LINKS
+===================================================== */
+
+.mobile-auth-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-auth-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 0;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 12px;
+  }
+
+  .mobile-login-link,
+  .mobile-register-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mobile-login-link {
+    color: #14532d;
+    background: #f1f5f9;
+  }
+
+  .mobile-register-link {
+    color: #fff;
+    background: #14532d;
+    border: none;
+  }
+}
 
 .menu-btn {
   display: none;

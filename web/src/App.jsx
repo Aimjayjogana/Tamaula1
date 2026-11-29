@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import {
   Routes, Route, Link, NavLink, useNavigate, useLocation
@@ -259,6 +258,42 @@ function Footer() {
 }
 
 /* =====================================================
+   CLUB LOGO FOR MATCH CARDS
+===================================================== */
+
+function ClubMatchLogo({ club, fallback = 'T' }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const logo =
+    club?.logo ||
+    club?.logoUrl ||
+    club?.crest ||
+    club?.image ||
+    club?.profilePicture ||
+    '';
+
+  const clubName = club?.name || fallback;
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [logo]);
+
+  return (
+    <div className="club-crest">
+      {logo && !imageFailed ? (
+        <img
+          src={logo}
+          alt={`${clubName} logo`}
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        clubName.slice(0, 1).toUpperCase()
+      )}
+    </div>
+  );
+}
+
+/* =====================================================
    HOMEPAGE
 ===================================================== */
 
@@ -411,11 +446,14 @@ function Home() {
                   </span>
                 </div>
 
+                {/* Match teams with club logos */}
                 <div className="match-teams">
                   <div>
-                    <div className="club-crest">
-                      {(match.homeClub?.name || 'H').slice(0, 1)}
-                    </div>
+                    <ClubMatchLogo
+                      club={match.homeClub}
+                      fallback="H"
+                    />
+
                     <b>{match.homeClub?.name || 'Home club'}</b>
                   </div>
 
@@ -426,9 +464,11 @@ function Home() {
                   </div>
 
                   <div>
-                    <div className="club-crest">
-                      {(match.awayClub?.name || 'A').slice(0, 1)}
-                    </div>
+                    <ClubMatchLogo
+                      club={match.awayClub}
+                      fallback="A"
+                    />
+
                     <b>{match.awayClub?.name || 'Away club'}</b>
                   </div>
                 </div>
