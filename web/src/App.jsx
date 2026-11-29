@@ -53,6 +53,7 @@ function Brand() {
 function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const nav = useNavigate();
 
   const [user, setUser] = useState(() => {
     try {
@@ -88,7 +89,9 @@ function Header() {
     };
   }, []);
 
-  const nav = useNavigate();
+  function closeMenu() {
+    setOpen(false);
+  }
 
   function signOut() {
     localStorage.removeItem('tamaula_token');
@@ -120,13 +123,56 @@ function Header() {
             <NavLink
               key={path}
               to={path}
-              onClick={() => setOpen(false)}
+              onClick={closeMenu}
             >
               {title}
             </NavLink>
           ))}
+
+          {/* Mobile authentication buttons */}
+          <div className="mobile-auth-actions">
+            {user ? (
+              <>
+                <Link
+                  className="mobile-login-link"
+                  to="/dashboard"
+                  onClick={closeMenu}
+                >
+                  Dashboard
+                </Link>
+
+                <button
+                  className="mobile-register-link"
+                  type="button"
+                  onClick={signOut}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  className="mobile-login-link"
+                  to="/login"
+                  onClick={closeMenu}
+                >
+                  Sign in
+                </Link>
+
+                <Link
+                  className="mobile-register-link"
+                  to="/register"
+                  onClick={closeMenu}
+                >
+                  Join TAMAULA
+                  <ArrowUpRight size={16} />
+                </Link>
+              </>
+            )}
+          </div>
         </nav>
 
+        {/* Desktop authentication buttons */}
         <div className="nav-actions">
           {user ? (
             <>
@@ -158,8 +204,9 @@ function Header() {
         <button
           className="menu-btn"
           type="button"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle navigation"
+          onClick={() => setOpen(previous => !previous)}
+          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={open}
         >
           {open ? <X /> : <Menu />}
         </button>

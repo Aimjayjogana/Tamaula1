@@ -108,6 +108,59 @@ textarea {
   color: #d6e0d9;
 }
 
+
+/* Mobile authentication buttons */
+.mobile-auth-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-auth-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 18px 0 10px;
+    margin-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .mobile-auth-actions a,
+  .mobile-auth-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .mobile-auth-actions .mobile-login-link {
+    color: #fff;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .mobile-auth-actions .mobile-register-link {
+    color: #fff;
+    background: #16a34a;
+    border: 1px solid #16a34a;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-auth-actions {
+    display: none !important;
+  }
+}
+
+
 .menu-btn {
   display: none;
   background: none;
