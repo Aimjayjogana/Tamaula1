@@ -12,8 +12,9 @@ import {
 import { api } from './api';
 import ClubDashboard from './ClubDashboard';
 import AdminDashboard from './AdminDashboard';
+import PlayerDashboard from './PlayerDashboard';
 
-// NEW COMPETITION COMPONENTS
+// Competition components
 import Competitions from './Competitions';
 import CompetitionDetails from './CompetitionDetails';
 
@@ -252,7 +253,6 @@ function Home() {
     };
   }, []);
 
-  // Only display real database matches.
   const shown = matches
     .filter(match => match.status !== 'completed')
     .slice(0, 3);
@@ -307,8 +307,6 @@ function Home() {
         </div>
       </section>
 
-      {/* PLATFORM STATISTICS */}
-
       <section className="stats-band">
         <div className="wrap stats-grid">
           {[
@@ -325,8 +323,6 @@ function Home() {
           ))}
         </div>
       </section>
-
-      {/* MATCH CENTRE */}
 
       <section className="section wrap">
         <div className="section-heading">
@@ -373,15 +369,11 @@ function Home() {
                     <div className="club-crest">
                       {(match.homeClub?.name || 'H').slice(0, 1)}
                     </div>
-
-                    <b>
-                      {match.homeClub?.name || 'Home club'}
-                    </b>
+                    <b>{match.homeClub?.name || 'Home club'}</b>
                   </div>
 
                   <div className="versus">
-                    {match.status === 'completed' ||
-                    match.status === 'live'
+                    {match.status === 'completed' || match.status === 'live'
                       ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}`
                       : 'VS'}
                   </div>
@@ -390,17 +382,13 @@ function Home() {
                     <div className="club-crest">
                       {(match.awayClub?.name || 'A').slice(0, 1)}
                     </div>
-
-                    <b>
-                      {match.awayClub?.name || 'Away club'}
-                    </b>
+                    <b>{match.awayClub?.name || 'Away club'}</b>
                   </div>
                 </div>
 
                 <div className="match-bottom">
                   <span>
                     <CalendarDays size={14} />
-
                     {match.kickoff
                       ? new Date(match.kickoff).toLocaleDateString()
                       : 'Date TBA'}
@@ -408,7 +396,6 @@ function Home() {
 
                   <span>
                     <Clock size={14} />
-
                     {match.kickoff
                       ? new Date(match.kickoff).toLocaleTimeString([], {
                           hour: '2-digit',
@@ -438,8 +425,6 @@ function Home() {
           </div>
         )}
       </section>
-
-      {/* FEATURES */}
 
       <section className="feature-section">
         <div className="wrap feature-grid">
@@ -483,12 +468,10 @@ function Home() {
             ].map(([number, title, description]) => (
               <div key={number}>
                 <span>{number}</span>
-
                 <div>
                   <b>{title}</b>
                   <p>{description}</p>
                 </div>
-
                 <ChevronRight />
               </div>
             ))}
@@ -496,18 +479,13 @@ function Home() {
         </div>
       </section>
 
-      {/* ADVERTISEMENT */}
-
       <section className="ad-wrap wrap">
         <div className="ad-label">ADVERTISEMENT</div>
-
         <div className="ad-slot">
           Your brand could be seen here
           <span>Partner with grassroots football</span>
         </div>
       </section>
-
-      {/* CALL TO ACTION */}
 
       <section className="cta-section">
         <div className="wrap cta-inner">
@@ -608,11 +586,9 @@ function DataPage({ title, description, path, kind }) {
     if (!dateOfBirth) return null;
 
     const birth = new Date(dateOfBirth);
-
     if (Number.isNaN(birth.getTime())) return null;
 
     const today = new Date();
-
     let age = today.getFullYear() - birth.getFullYear();
 
     if (
@@ -665,12 +641,8 @@ function DataPage({ title, description, path, kind }) {
           className="directory-card-image"
           onError={e => {
             e.currentTarget.style.display = 'none';
-
             const fallback = e.currentTarget.nextElementSibling;
-
-            if (fallback) {
-              fallback.style.display = 'grid';
-            }
+            if (fallback) fallback.style.display = 'grid';
           }}
         />
 
@@ -695,11 +667,7 @@ function DataPage({ title, description, path, kind }) {
       <div className="directory-container">
         <div className="directory-heading">
           <div className="eyebrow dark">TAMAULA DIRECTORY</div>
-
-          <h1>
-            {title}<span>.</span>
-          </h1>
-
+          <h1>{title}<span>.</span></h1>
           <p>{description}</p>
         </div>
 
@@ -707,7 +675,6 @@ function DataPage({ title, description, path, kind }) {
           <div className="directory-toolbar">
             <div className="directory-search">
               <span>⌕</span>
-
               <input
                 type="search"
                 placeholder={
@@ -732,19 +699,12 @@ function DataPage({ title, description, path, kind }) {
 
             <div className="directory-count">
               <strong>{filteredData.length}</strong>
-
-              <span>
-                {kind === 'clubs' ? 'Clubs found' : 'Players found'}
-              </span>
+              <span>{kind === 'clubs' ? 'Clubs found' : 'Players found'}</span>
             </div>
           </div>
         )}
 
-        {error && (
-          <div className="notice directory-error">
-            {error}
-          </div>
-        )}
+        {error && <div className="notice directory-error">{error}</div>}
 
         {loading ? (
           <div className="directory-loading">
@@ -761,15 +721,9 @@ function DataPage({ title, description, path, kind }) {
               }
             >
               {filteredData.map((item, index) => {
-                const name =
-                  item.name || item.fullName || 'TAMAULA Member';
-
-                const clubName =
-                  item.club?.name || item.clubName || '';
-
-                const age = calculateAge(
-                  item.dateOfBirth || item.dob
-                );
+                const name = item.name || item.fullName || 'TAMAULA Member';
+                const clubName = item.club?.name || item.clubName || '';
+                const age = calculateAge(item.dateOfBirth || item.dob);
 
                 if (kind === 'clubs') {
                   return (
@@ -789,10 +743,7 @@ function DataPage({ title, description, path, kind }) {
                       </div>
 
                       <div className="directory-card-content">
-                        <span className="directory-category">
-                          FOOTBALL CLUB
-                        </span>
-
+                        <span className="directory-category">FOOTBALL CLUB</span>
                         <h3>{name}</h3>
 
                         <div className="directory-info">
@@ -838,23 +789,16 @@ function DataPage({ title, description, path, kind }) {
                         </div>
 
                         <span className="player-number">
-                          {item.jerseyNumber
-                            ? `#${item.jerseyNumber}`
-                            : 'PLAYER'}
+                          {item.jerseyNumber ? `#${item.jerseyNumber}` : 'PLAYER'}
                         </span>
                       </div>
 
                       <div className="directory-card-content player-card-content">
-                        <span className="directory-category">
-                          REGISTERED PLAYER
-                        </span>
-
+                        <span className="directory-category">REGISTERED PLAYER</span>
                         <h3>{name}</h3>
 
                         {item.position && (
-                          <span className="player-position">
-                            {item.position}
-                          </span>
+                          <span className="player-position">{item.position}</span>
                         )}
 
                         <div className="player-details">
@@ -875,23 +819,17 @@ function DataPage({ title, description, path, kind }) {
 
                         <div className="player-stats">
                           <div>
-                            <strong>
-                              {item.stats?.goals ?? item.goals ?? 0}
-                            </strong>
+                            <strong>{item.stats?.goals ?? item.goals ?? 0}</strong>
                             <span>GOALS</span>
                           </div>
 
                           <div>
-                            <strong>
-                              {item.stats?.assists ?? item.assists ?? 0}
-                            </strong>
+                            <strong>{item.stats?.assists ?? item.assists ?? 0}</strong>
                             <span>ASSISTS</span>
                           </div>
 
                           <div>
-                            <strong>
-                              {item.stats?.appearances ?? item.appearances ?? 0}
-                            </strong>
+                            <strong>{item.stats?.appearances ?? item.appearances ?? 0}</strong>
                             <span>APPS</span>
                           </div>
                         </div>
@@ -911,23 +849,15 @@ function DataPage({ title, description, path, kind }) {
                     key={item._id || index}
                   >
                     <div className="directory-card-content">
-                      <span className="directory-category">
-                        {kind.toUpperCase()}
-                      </span>
-
+                      <span className="directory-category">{kind.toUpperCase()}</span>
                       <h3>{name}</h3>
 
                       <p className="directory-description">
-                        {item.description ||
-                          item.status ||
-                          item.lga ||
-                          'TAMAULA'}
+                        {item.description || item.status || item.lga || 'TAMAULA'}
                       </p>
 
                       {item.kickoff && (
-                        <span>
-                          {new Date(item.kickoff).toLocaleString()}
-                        </span>
+                        <span>{new Date(item.kickoff).toLocaleString()}</span>
                       )}
                     </div>
                   </article>
@@ -944,9 +874,7 @@ function DataPage({ title, description, path, kind }) {
                 </div>
 
                 <h3>
-                  {search
-                    ? 'No matching records found'
-                    : `No ${kind} available yet`}
+                  {search ? 'No matching records found' : `No ${kind} available yet`}
                 </h3>
 
                 <p>
@@ -988,7 +916,6 @@ function Field({
   return (
     <label className="field">
       <span>{label}</span>
-
       <input
         type={type}
         value={value ?? ''}
@@ -1009,14 +936,9 @@ function AuthShell({ title, subtitle, children }) {
     <main className="auth-page">
       <div className="auth-card">
         <Brand />
-
-        <div className="eyebrow dark">
-          YOUR FOOTBALL COMMUNITY
-        </div>
-
+        <div className="eyebrow dark">YOUR FOOTBALL COMMUNITY</div>
         <h1>{title}</h1>
         <p>{subtitle}</p>
-
         {children}
       </div>
     </main>
@@ -1060,13 +982,9 @@ function Login({ role }) {
       }
 
       localStorage.setItem('tamaula_token', data.token);
-      localStorage.setItem(
-        'tamaula_user',
-        JSON.stringify(data.user)
-      );
+      localStorage.setItem('tamaula_user', JSON.stringify(data.user));
 
       window.dispatchEvent(new Event('tamaula-auth-change'));
-
       nav('/dashboard');
     } catch (e) {
       setError(e.message);
@@ -1083,18 +1001,14 @@ function Login({ role }) {
           label="Email address"
           type="email"
           value={form.email}
-          onChange={value =>
-            setForm({ ...form, email: value })
-          }
+          onChange={value => setForm({ ...form, email: value })}
         />
 
         <Field
           label="Password"
           type="password"
           value={form.password}
-          onChange={value =>
-            setForm({ ...form, password: value })
-          }
+          onChange={value => setForm({ ...form, password: value })}
         />
 
         {error && <div className="error">{error}</div>}
@@ -1137,16 +1051,9 @@ function LoginSelector() {
           ['Club', '/login/club'],
           ['Player', '/login/player']
         ].map(([label, path]) => (
-          <Link
-            className="dashboard-card"
-            to={path}
-            key={path}
-          >
+          <Link className="dashboard-card" to={path} key={path}>
             <h3>{label}</h3>
-
-            <span>
-              Continue to sign in <ArrowUpRight size={15} />
-            </span>
+            <span>Continue to sign in <ArrowUpRight size={15} /></span>
           </Link>
         ))}
       </div>
@@ -1199,17 +1106,10 @@ function Register() {
     api('/public/clubs')
       .then(result => {
         if (!active) return;
-
-        const list = Array.isArray(result)
-          ? result
-          : result.clubs || [];
-
-        setClubs(list);
+        setClubs(Array.isArray(result) ? result : result.clubs || []);
       })
       .catch(e => {
-        if (active) {
-          setClubsError(e.message || 'Could not load clubs.');
-        }
+        if (active) setClubsError(e.message || 'Could not load clubs.');
       })
       .finally(() => {
         if (active) setClubsLoading(false);
@@ -1235,11 +1135,9 @@ function Register() {
     if (!dateOfBirth) return '';
 
     const birth = new Date(`${dateOfBirth}T00:00:00`);
-
     if (Number.isNaN(birth.getTime())) return '';
 
     const today = new Date();
-
     let age = today.getFullYear() - birth.getFullYear();
 
     const monthDifference = today.getMonth() - birth.getMonth();
@@ -1353,7 +1251,6 @@ function Register() {
       setImagePreview('');
 
       const fileInput = document.getElementById('registration-image');
-
       if (fileInput) fileInput.value = '';
     } catch (e) {
       setError(e.message);
@@ -1429,18 +1326,14 @@ function Register() {
 
             <label className="field">
               <span>Local Government Area</span>
-
               <select
                 value={form.lga}
                 onChange={e => updateField('lga', e.target.value)}
                 required
               >
                 <option value="">Select an LGA</option>
-
                 {KANO_LGAS.map(lga => (
-                  <option key={lga} value={lga}>
-                    {lga}
-                  </option>
+                  <option key={lga} value={lga}>{lga}</option>
                 ))}
               </select>
             </label>
@@ -1462,7 +1355,6 @@ function Register() {
 
             <label className="field">
               <span>Local Government Area</span>
-
               <select
                 value={form.lga}
                 onChange={e => {
@@ -1472,18 +1364,14 @@ function Register() {
                 required
               >
                 <option value="">Select your LGA</option>
-
                 {KANO_LGAS.map(lga => (
-                  <option key={lga} value={lga}>
-                    {lga}
-                  </option>
+                  <option key={lga} value={lga}>{lga}</option>
                 ))}
               </select>
             </label>
 
             <label className="field">
               <span>Select your club</span>
-
               <select
                 value={form.club || ''}
                 onChange={e => updateField('club', e.target.value)}
@@ -1507,14 +1395,10 @@ function Register() {
                 ))}
               </select>
 
-              {clubsError && (
-                <small className="error">{clubsError}</small>
-              )}
+              {clubsError && <small className="error">{clubsError}</small>}
 
               {form.lga && !clubsLoading && !availableClubs.length && (
-                <small>
-                  No approved clubs are currently listed for this LGA.
-                </small>
+                <small>No approved clubs are currently listed for this LGA.</small>
               )}
             </label>
 
@@ -1528,10 +1412,7 @@ function Register() {
 
             {form.dateOfBirth && (
               <div className="notice">
-                Your age:{' '}
-                <strong>
-                  {calculateAge(form.dateOfBirth)} years
-                </strong>
+                Your age: <strong>{calculateAge(form.dateOfBirth)} years</strong>
               </div>
             )}
 
@@ -1546,7 +1427,6 @@ function Register() {
 
             <label className="field">
               <span>Gender</span>
-
               <select
                 value={form.gender}
                 onChange={e => updateField('gender', e.target.value)}
@@ -1560,14 +1440,10 @@ function Register() {
           </>
         )}
 
-        {/* IMAGE UPLOAD */}
-
         <div className="image-upload-section">
           <label className="field">
             <span>
-              {role === 'club'
-                ? 'Upload Club Logo'
-                : 'Upload Player Profile Picture'}
+              {role === 'club' ? 'Upload Club Logo' : 'Upload Player Profile Picture'}
             </span>
 
             <input
@@ -1577,9 +1453,7 @@ function Register() {
               onChange={handleImageChange}
             />
 
-            <small>
-              JPG, PNG or WEBP. Maximum file size: 5MB.
-            </small>
+            <small>JPG, PNG or WEBP. Maximum file size: 5MB.</small>
           </label>
 
           {imagePreview && (
@@ -1605,7 +1479,6 @@ function Register() {
                   setImagePreview('');
 
                   const input = document.getElementById('registration-image');
-
                   if (input) input.value = '';
                 }}
               >
@@ -1636,7 +1509,7 @@ function Register() {
 }
 
 /* =====================================================
-   DASHBOARD
+   DASHBOARD ROUTER
 ===================================================== */
 
 function Dashboard() {
@@ -1648,14 +1521,10 @@ function Dashboard() {
     user = null;
   }
 
-  const nav = useNavigate();
-
   if (!user) {
     return (
       <main className="page wrap">
-        <h1>
-          Sign in required<span>.</span>
-        </h1>
+        <h1>Sign in required<span>.</span></h1>
 
         <Link className="btn btn-primary" to="/login">
           Go to sign in
@@ -1672,52 +1541,16 @@ function Dashboard() {
     return <ClubDashboard />;
   }
 
+  if (user.role === 'player') {
+    return <PlayerDashboard />;
+  }
+
   return (
     <main className="page wrap">
-      <div className="eyebrow dark">TAMAULA WORKSPACE</div>
-
-      <h1>
-        Player dashboard<span>.</span>
-      </h1>
-
-      <p className="page-intro">
-        Welcome, {user.name}. Your workspace is ready.
-      </p>
-
-      <div className="dashboard-grid">
-        {[
-          ['My profile', 'Maintain your player details'],
-          ['My statistics', 'Track goals, assists and appearances'],
-          ['Transfer requests', 'Request and track a club move']
-        ].map(([title, description]) => (
-          <div className="dashboard-card" key={title}>
-            <div className="dash-icon">
-              <Shield />
-            </div>
-
-            <h3>{title}</h3>
-            <p>{description}</p>
-
-            <span>
-              Workspace module <ArrowUpRight size={15} />
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <button
-        className="btn btn-outline logout"
-        onClick={() => {
-          localStorage.removeItem('tamaula_token');
-          localStorage.removeItem('tamaula_user');
-
-          window.dispatchEvent(new Event('tamaula-auth-change'));
-
-          nav('/');
-        }}
-      >
-        Sign out
-      </button>
+      <h1>Account role not recognised<span>.</span></h1>
+      <Link className="btn btn-primary" to="/login">
+        Sign in again
+      </Link>
     </main>
   );
 }
@@ -1729,9 +1562,7 @@ function Dashboard() {
 function NotFound() {
   return (
     <main className="page wrap">
-      <h1>
-        Page not found<span>.</span>
-      </h1>
+      <h1>Page not found<span>.</span></h1>
 
       <Link to="/" className="btn btn-primary">
         Return home
@@ -1750,11 +1581,7 @@ export default function App() {
       <Header />
 
       <Routes>
-        {/* HOME */}
-
         <Route path="/" element={<Home />} />
-
-        {/* CLUBS */}
 
         <Route
           path="/clubs"
@@ -1768,8 +1595,6 @@ export default function App() {
           }
         />
 
-        {/* PLAYERS */}
-
         <Route
           path="/players"
           element={
@@ -1782,21 +1607,15 @@ export default function App() {
           }
         />
 
-        {/* COMPETITIONS DIRECTORY */}
-
         <Route
           path="/competitions"
           element={<Competitions />}
         />
 
-        {/* INDIVIDUAL COMPETITION PAGE */}
-
         <Route
           path="/competitions/:slug"
           element={<CompetitionDetails />}
         />
-
-        {/* MATCHES */}
 
         <Route
           path="/matches"
@@ -1810,14 +1629,10 @@ export default function App() {
           }
         />
 
-        {/* STANDINGS: CHOOSE A COMPETITION */}
-
         <Route
           path="/standings"
           element={<Competitions />}
         />
-
-        {/* LOGIN */}
 
         <Route path="/login" element={<LoginSelector />} />
 
@@ -1836,26 +1651,11 @@ export default function App() {
           element={<Login role="player" />}
         />
 
-        {/* REGISTRATION */}
+        <Route path="/register" element={<Register />} />
 
-        <Route
-          path="/register"
-          element={<Register />}
-        />
+        <Route path="/dashboard" element={<Dashboard />} />
 
-        {/* DASHBOARD */}
-
-        <Route
-          path="/dashboard"
-          element={<Dashboard />}
-        />
-
-        {/* NOT FOUND */}
-
-        <Route
-          path="*"
-          element={<NotFound />}
-        />
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       <Footer />
