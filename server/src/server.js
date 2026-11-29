@@ -23,3 +23,9 @@ app.use('/api/player',playerRoutes); app.use('/api/matches',matchRoutes); app.us
 app.use((err,req,res,next)=>{console.error(err);res.status(err.status||500).json({message:err.message||'Server error'});});
 const port=process.env.PORT||5000;
 mongoose.connect(process.env.MONGO_URI).then(()=>{app.listen(port,()=>console.log(`TAMAULA API running on http://localhost:${port}`));}).catch(e=>{console.error('MongoDB connection failed:',e.message);process.exit(1);});
+app.get('/', (req, res) => {
+  res.json({
+    message: 'Welcome to TAMAULA API',
+    status: 'running'
+  });
+});
