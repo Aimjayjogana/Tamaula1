@@ -1,6 +1,7 @@
 
 import { Router } from "express";
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 
 import { protect, allow } from "../middleware/auth.js";
 import Club from "../models/Club.js";
@@ -10,10 +11,16 @@ import Competition from "../models/Competition.js";
 import CompetitionRegistration from "../models/CompetitionRegistration.js";
 import Match from "../models/Match.js";
 import { calculateStandings } from "../utils/standings.js";
+import Payment from "../models/Payment.js";
+import Setting from "../models/Setting.js";
+import {
+  getPlatformSettings,
+  getSubscriptionPricing,
+} from "../utils/settings.js";
 
 const r = Router();
 
-r.use(protect, allow("admin"));
+r.use(protect, allow("super_admin"));
 
 const validId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -196,6 +203,107 @@ r.get("/summary", async (req, res, next) => {
 });
 
 // ============================================
+// LGA ADMIN ACCOUNT MANAGEMENT
+// SUPER ADMIN ONLY
+// ============================================
+
+// GET /api/admin/lga-admins
+// List all LGA Admin accounts
+
+r.get("/lga-admins", async (req, res, next) => {
+  try {
+    const admins = await User.find({
+      role: "lga_admin"
+    })
+      .select("-password")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json(admins);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/admin/lga-admins
+// Create a new LGA Admin account
+
+r.post("/lga-admins", async (req, res, next) => {
+  try {
+    const { name, email, password, lga } = req.body;
+
+    const normalizedName = name?.trim();
+    const normalizedEmail = email?.toLowerCase().trim();
+    const normalizedLga = lga?.trim();
+
+    if (
+      !normalizedName ||
+      !normalizedEmail ||
+      !password ||
+      !normalizedLga
+    ) {
+      return res.status(400).json({
+        message: "Name, email, password and LGA are required."
+      });
+    }
+
+    if (typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({
+        message: "Password must contain at least 8 characters."
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Please provide a valid email address."
+      });
+    }
+
+    const existingUser = await User.findOne({
+      email: normalizedEmail
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        message: "An account with this email already exists."
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const admin = await User.create({
+      name: normalizedName,
+      email: normalizedEmail,
+      password: hashedPassword,
+      role: "lga_admin",
+      lga: normalizedLga,
+      status: "approved"
+    });
+
+    return res.status(201).json({
+      message: `${normalizedLga} LGA Admin account created successfully.`,
+      admin: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+        lga: admin.lga,
+        status: admin.status,
+        createdAt: admin.createdAt
+      }
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "An account with this email already exists."
+      });
+    }
+
+    next(error);
+  }
+});
+
+// ============================================
 // PENDING CLUB APPLICATIONS
 // ============================================
 
@@ -221,17 +329,23 @@ r.patch("/clubs/:id/decision", async (req, res, next) => {
     const { status } = req.body;
 
     if (!validId(id)) {
-      return res.status(400).json({ message: "Invalid club ID" });
+      return res.status(400).json({
+        message: "Invalid club ID"
+      });
     }
 
     if (!["approved", "rejected"].includes(status)) {
-      return res.status(400).json({ message: "Invalid decision" });
+      return res.status(400).json({
+        message: "Invalid decision"
+      });
     }
 
     const club = await Club.findById(id);
 
     if (!club) {
-      return res.status(404).json({ message: "Club not found" });
+      return res.status(404).json({
+        message: "Club not found"
+      });
     }
 
     club.status = status;
@@ -326,12 +440,22 @@ r.post("/competitions", async (req, res, next) => {
       startDate,
       endDate,
       registrationDeadline,
+      registrationFee,
       status
     } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({
         message: "Competition name is required"
+      });
+    }
+
+    // Registration fee is entered in naira. 0 means free registration.
+    const fee = Number(registrationFee ?? 0);
+
+    if (!Number.isFinite(fee) || fee < 0) {
+      return res.status(400).json({
+        message: "Registration fee must be zero or a positive amount"
       });
     }
 
@@ -354,6 +478,7 @@ r.post("/competitions", async (req, res, next) => {
       startDate: startDate || undefined,
       endDate: endDate || undefined,
       registrationDeadline: registrationDeadline || undefined,
+      registrationFee: Math.round(fee * 100) / 100,
       status: status || "draft",
       createdBy: req.user._id
     });
@@ -808,5 +933,220 @@ r.patch("/matches/:id", async (req, res, next) => {
     next(error);
   }
 });
+
+// ============================================
+// SUBSCRIPTION PRICING (SUPER ADMIN)
+// The yearly club subscription price lives in the database.
+// Changing it here takes effect immediately, with no code change
+// and no redeploy. Payments already in progress keep the price
+// they were created with.
+// ============================================
+
+const MIN_SUBSCRIPTION_NAIRA = 100;
+const MAX_SUBSCRIPTION_NAIRA = 1000000;
+
+async function buildSubscriptionSettingsResponse() {
+  const [settings, pricing, activeClubs, revenue] = await Promise.all([
+    getPlatformSettings(),
+    getSubscriptionPricing(),
+    Club.countDocuments({
+      subscriptionStatus: "active",
+      subscriptionExpiryDate: { $gt: new Date() },
+    }),
+    Payment.aggregate([
+      {
+        $match: {
+          purpose: { $in: ["subscription", null] },
+          status: "success",
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalKobo: { $sum: "$amount" },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+  ]);
+
+  const history = [...(settings.priceHistory || [])]
+    .sort((a, b) => new Date(b.changedAt) - new Date(a.changedAt))
+    .slice(0, 20)
+    .map((entry) => ({
+      previousAmount: entry.previousAmountKobo / 100,
+      newAmount: entry.newAmountKobo / 100,
+      previousDurationMonths: entry.previousDurationMonths,
+      newDurationMonths: entry.newDurationMonths,
+      changedByName: entry.changedByName,
+      note: entry.note,
+      changedAt: entry.changedAt,
+    }));
+
+  return {
+    pricing: {
+      amount: pricing.amount,
+      amountKobo: pricing.amountKobo,
+      durationMonths: pricing.durationMonths,
+      currency: pricing.currency,
+      updatedAt: settings.updatedAt,
+      limits: {
+        minAmount: MIN_SUBSCRIPTION_NAIRA,
+        maxAmount: MAX_SUBSCRIPTION_NAIRA,
+      },
+    },
+    stats: {
+      activeSubscribers: activeClubs,
+      successfulPayments: revenue[0]?.count || 0,
+      totalCollected: (revenue[0]?.totalKobo || 0) / 100,
+    },
+    history,
+  };
+}
+
+r.get("/settings/subscription", async (req, res, next) => {
+  try {
+    res.json(await buildSubscriptionSettingsResponse());
+  } catch (error) {
+    next(error);
+  }
+});
+
+r.put("/settings/subscription", async (req, res, next) => {
+  try {
+    const { amount, durationMonths, note } = req.body || {};
+
+    const nairaAmount = Number(amount);
+
+    if (
+      amount === undefined ||
+      amount === null ||
+      amount === "" ||
+      !Number.isFinite(nairaAmount)
+    ) {
+      return res.status(400).json({
+        message: "Enter a valid subscription price in naira.",
+      });
+    }
+
+    if (
+      nairaAmount < MIN_SUBSCRIPTION_NAIRA ||
+      nairaAmount > MAX_SUBSCRIPTION_NAIRA
+    ) {
+      return res.status(400).json({
+        message: `The subscription price must be between \u20A6${MIN_SUBSCRIPTION_NAIRA.toLocaleString(
+          "en-NG"
+        )} and \u20A6${MAX_SUBSCRIPTION_NAIRA.toLocaleString("en-NG")}.`,
+      });
+    }
+
+    // Prevent floating point surprises: at most 2 decimal places.
+    const amountKobo = Math.round(nairaAmount * 100);
+
+    if (Math.abs(amountKobo / 100 - nairaAmount) > 1e-9) {
+      return res.status(400).json({
+        message: "The subscription price can have at most 2 decimal places.",
+      });
+    }
+
+    const settings = await getPlatformSettings();
+
+    const months =
+      durationMonths === undefined ||
+      durationMonths === null ||
+      durationMonths === ""
+        ? settings.subscription.durationMonths
+        : Number(durationMonths);
+
+    if (!Number.isInteger(months) || months < 1 || months > 36) {
+      return res.status(400).json({
+        message: "Subscription duration must be a whole number of months from 1 to 36.",
+      });
+    }
+
+    const cleanNote = String(note || "").trim().slice(0, 300);
+
+    const unchanged =
+      settings.subscription.amountKobo === amountKobo &&
+      settings.subscription.durationMonths === months;
+
+    if (unchanged) {
+      return res.status(400).json({
+        message: "That is already the current subscription price and duration.",
+      });
+    }
+
+    await Setting.updateOne(
+      { _id: settings._id },
+      {
+        $set: {
+          "subscription.amountKobo": amountKobo,
+          "subscription.durationMonths": months,
+          updatedBy: req.user._id,
+        },
+        $push: {
+          priceHistory: {
+            $each: [
+              {
+                previousAmountKobo: settings.subscription.amountKobo,
+                newAmountKobo: amountKobo,
+                previousDurationMonths: settings.subscription.durationMonths,
+                newDurationMonths: months,
+                changedBy: req.user._id,
+                changedByName: req.user.name || req.user.email,
+                note: cleanNote,
+                changedAt: new Date(),
+              },
+            ],
+            $slice: -50,
+          },
+        },
+      },
+      { runValidators: true }
+    );
+
+    res.json({
+      message: "Subscription pricing updated. New club payments will use this price immediately.",
+      ...(await buildSubscriptionSettingsResponse()),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+r.get("/subscription-payments", async (req, res, next) => {
+  try {
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit, 10) || 25, 1),
+      100
+    );
+
+    const payments = await Payment.find({
+      purpose: { $in: ["subscription", null] },
+    })
+      .populate("club", "name lga")
+      .sort({ createdAt: -1 })
+      .limit(limit);
+
+    res.json({
+      payments: payments.map((payment) => ({
+        id: payment._id,
+        reference: payment.reference,
+        club: payment.club
+          ? { id: payment.club._id, name: payment.club.name, lga: payment.club.lga }
+          : null,
+        amount: payment.amount / 100,
+        currency: payment.currency,
+        status: payment.status,
+        paidAt: payment.paidAt,
+        createdAt: payment.createdAt,
+        subscriptionExpiryDate: payment.subscriptionExpiryDate,
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 
 export default r;

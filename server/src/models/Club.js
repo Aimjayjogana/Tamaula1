@@ -22,20 +22,20 @@ const schema = new mongoose.Schema(
 
     homeGround: String,
 
-    // Club image stored on Cloudinary
     logo: {
       type: String,
       default: ''
     },
 
-    // Cloudinary public ID for replacing or deleting the logo
     logoPublicId: {
       type: String,
       default: ''
     },
 
     description: String,
+
     contactEmail: String,
+
     contactPhone: String,
 
     manager: {
@@ -43,13 +43,53 @@ const schema = new mongoose.Schema(
       ref: 'User'
     },
 
+    // Club registration status
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],
       default: 'pending'
+    },
+
+    // ======================================
+    // ANNUAL SUBSCRIPTION
+    // ======================================
+
+    subscriptionStatus: {
+      type: String,
+      enum: ['pending', 'active', 'expired'],
+      default: 'pending'
+    },
+
+    subscriptionPlan: {
+      type: String,
+      enum: ['annual'],
+      default: 'annual'
+    },
+
+    subscriptionStartDate: {
+      type: Date,
+      default: null
+    },
+
+    subscriptionExpiryDate: {
+      type: Date,
+      default: null
+    },
+
+    // Paystack payment information
+    paystackCustomerCode: {
+      type: String,
+      default: ''
+    },
+
+    lastPaymentReference: {
+      type: String,
+      default: ''
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true
+  }
 );
 
 export default mongoose.model('Club', schema);

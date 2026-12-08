@@ -4,10 +4,12 @@ import {
   LayoutDashboard, ShieldCheck, Users, Trophy, CalendarDays,
   Menu, X, LogOut, RefreshCw, Check, XCircle, Plus,
   Clock, Activity, ChevronRight, AlertCircle,
-  Edit3, Trash2, Target, Save
+  Edit3, Trash2, Target, Save, Wallet
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "./api";
+import LgaAdminManagement from "./LgaAdminManagement";
+import SubscriptionPricing from "./SubscriptionPricing";
 import "./AdminDashboard.css";
 
 const sections = [
@@ -15,7 +17,9 @@ const sections = [
   { id: "clubs", label: "Club approvals", icon: ShieldCheck },
   { id: "entries", label: "Competition entries", icon: Users },
   { id: "competitions", label: "Competitions", icon: Trophy },
-  { id: "matches", label: "Match centre", icon: CalendarDays }
+  { id: "matches", label: "Match centre", icon: CalendarDays },
+  { id: "lga-admins", label: "LGA Administrators", icon: Users },
+  { id: "pricing", label: "Subscription pricing", icon: Wallet }
 ];
 
 const emptyCompetition = {
@@ -25,6 +29,7 @@ const emptyCompetition = {
   startDate: "",
   endDate: "",
   registrationDeadline: "",
+  registrationFee: "0",
   status: "draft"
 };
 
@@ -99,7 +104,7 @@ export default function AdminDashboard() {
   );
 
   // ==========================================
-  // LOAD ADMIN DATA
+  // LOAD SUPER ADMIN DATA
   // ==========================================
 
   const loadData = useCallback(async () => {
@@ -169,20 +174,24 @@ export default function AdminDashboard() {
           : []
       );
     } catch (err) {
-      setError(err.message || "Unable to load administrator data.");
+      setError(err.message || "Unable to load Super Admin data.");
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // ==========================================
+  // SUPER ADMIN AUTHORIZATION
+  // ==========================================
+
   useEffect(() => {
-    if (!user || user.role !== "admin") {
-      navigate("/login");
+    if (!user || user.role !== "super_admin") {
+      navigate("/login", { replace: true });
       return;
     }
 
     loadData();
-  }, [navigate, loadData]);
+  }, [navigate, loadData, user?.role]);
 
   // ==========================================
   // CLUB APPROVALS
@@ -541,7 +550,7 @@ export default function AdminDashboard() {
   function signOut() {
     localStorage.removeItem("tamaula_token");
     localStorage.removeItem("tamaula_user");
-    navigate("/login");
+    navigate("/login", { replace: true });
   }
 
   const title =
@@ -576,12 +585,13 @@ export default function AdminDashboard() {
 
           <div>
             <strong>TAMAULA</strong>
-            <small>ADMINISTRATION</small>
+            <small>SUPER ADMINISTRATION</small>
           </div>
 
           <button
             className="admin-close"
             onClick={() => setMobileOpen(false)}
+            aria-label="Close sidebar"
           >
             <X size={20} />
           </button>
@@ -615,12 +625,12 @@ export default function AdminDashboard() {
         <div className="admin-sidebar-bottom">
           <div className="admin-profile">
             <div className="admin-avatar">
-              {(user?.name || "A").charAt(0).toUpperCase()}
+              {(user?.name || "S").charAt(0).toUpperCase()}
             </div>
 
             <div>
-              <strong>{user?.name || "Administrator"}</strong>
-              <small>Platform admin</small>
+              <strong>{user?.name || "Super Administrator"}</strong>
+              <small>Super Administrator</small>
             </div>
           </div>
 
@@ -638,12 +648,13 @@ export default function AdminDashboard() {
           <button
             className="admin-mobile-menu"
             onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
           >
             <Menu size={22} />
           </button>
 
           <div>
-            <span>ADMINISTRATION / {title.toUpperCase()}</span>
+            <span>SUPER ADMINISTRATION / {title.toUpperCase()}</span>
             <h1>{title}</h1>
           </div>
 
@@ -683,7 +694,7 @@ export default function AdminDashboard() {
               <div className="admin-welcome">
                 <div>
                   <span className="admin-kicker">
-                    TAMAULA CONTROL CENTRE
+                    TAMAULA SUPER ADMIN CONTROL CENTRE
                   </span>
 
                   <h2>
@@ -1082,6 +1093,24 @@ export default function AdminDashboard() {
                   </label>
 
                   <label>
+                    Registration fee (₦)
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={competitionForm.registrationFee}
+                      onChange={e =>
+                        setCompetitionForm({
+                          ...competitionForm,
+                          registrationFee: e.target.value
+                        })
+                      }
+                      placeholder="0 = free"
+                    />
+                  </label>
+
+                  <label>
                     Status
 
                     <select
@@ -1163,6 +1192,18 @@ export default function AdminDashboard() {
           {/* ================================= */}
           {/* MATCH CENTRE */}
           {/* ================================= */}
+
+          {/* ================================= */}
+          {/* LGA ADMINISTRATORS */}
+          {/* ================================= */}
+
+          {section === "lga-admins" && <LgaAdminManagement />}
+
+          {/* ================================= */}
+          {/* SUBSCRIPTION PRICING */}
+          {/* ================================= */}
+
+          {section === "pricing" && <SubscriptionPricing />}
 
           {section === "matches" && (
             <>

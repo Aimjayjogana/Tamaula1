@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { protect, allow } from '../middleware/auth.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
+import Club from '../models/Club.js';
 import { calculateStandings } from '../utils/standings.js';
 
 const r = Router();
@@ -167,7 +168,8 @@ async function getPopulatedMatch(matchId) {
 
 // ============================================
 // GET ALL MATCHES
-// GET /api/admin/matches
+// GET /api/matches
+// ADMIN ONLY
 // ============================================
 
 r.get('/', protect, allow('admin'), async (req, res, next) => {
@@ -186,7 +188,8 @@ r.get('/', protect, allow('admin'), async (req, res, next) => {
 
 // ============================================
 // GET ONE MATCH WITH EVENTS
-// GET /api/admin/matches/:id
+// GET /api/matches/:id
+// ADMIN ONLY
 // ============================================
 
 r.get('/:id', protect, allow('admin'), async (req, res, next) => {
@@ -213,7 +216,8 @@ r.get('/:id', protect, allow('admin'), async (req, res, next) => {
 
 // ============================================
 // UPDATE MATCH STATUS
-// PATCH /api/admin/matches/:id/status
+// PATCH /api/matches/:id/status
+// ADMIN ONLY
 // ============================================
 
 r.patch('/:id/status', protect, allow('admin'), async (req, res, next) => {
@@ -249,7 +253,8 @@ r.patch('/:id/status', protect, allow('admin'), async (req, res, next) => {
 
 // ============================================
 // ADD MATCH EVENT
-// POST /api/admin/matches/:id/events
+// POST /api/matches/:id/events
+// ADMIN ONLY
 // ============================================
 
 r.post('/:id/events', protect, allow('admin'), async (req, res, next) => {
@@ -306,7 +311,8 @@ r.post('/:id/events', protect, allow('admin'), async (req, res, next) => {
 
 // ============================================
 // EDIT MATCH EVENT
-// PATCH /api/admin/matches/:id/events/:eventId
+// PATCH /api/matches/:id/events/:eventId
+// ADMIN ONLY
 // ============================================
 
 r.patch('/:id/events/:eventId', protect, allow('admin'), async (req, res, next) => {
@@ -376,7 +382,8 @@ r.patch('/:id/events/:eventId', protect, allow('admin'), async (req, res, next) 
 
 // ============================================
 // DELETE MATCH EVENT
-// DELETE /api/admin/matches/:id/events/:eventId
+// DELETE /api/matches/:id/events/:eventId
+// ADMIN ONLY
 // ============================================
 
 r.delete('/:id/events/:eventId', protect, allow('admin'), async (req, res, next) => {
@@ -423,7 +430,8 @@ r.delete('/:id/events/:eventId', protect, allow('admin'), async (req, res, next)
 // ============================================
 // COMPLETE MATCH
 // Score is calculated from goal events
-// PATCH /api/admin/matches/:id/complete
+// PATCH /api/matches/:id/complete
+// ADMIN ONLY
 // ============================================
 
 r.patch('/:id/complete', protect, allow('admin'), async (req, res, next) => {
@@ -456,7 +464,8 @@ r.patch('/:id/complete', protect, allow('admin'), async (req, res, next) => {
 
 // ============================================
 // LEGACY MANUAL SCORE UPDATE
-// PATCH /api/admin/matches/:id/score
+// PATCH /api/matches/:id/score
+// ADMIN ONLY
 // ============================================
 
 r.patch('/:id/score', protect, allow('admin'), async (req, res, next) => {
@@ -492,45 +501,6 @@ r.patch('/:id/score', protect, allow('admin'), async (req, res, next) => {
       message: 'Manual score updated. Individual goal events are not created by this operation.',
       match: await getPopulatedMatch(match._id),
       standings: await calculateStandings(match.competition)
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// ============================================
-// PRIVATE CLUB-ONLY PREDICTION
-// GET /api/admin/matches/:id/private-prediction
-// ============================================
-
-r.get('/:id/private-prediction', protect, allow('club'), async (req, res, next) => {
-  try {
-    const match = await Match.findById(req.params.id)
-      .populate('homeClub awayClub', 'name');
-
-    if (!match) {
-      return res.status(404).json({
-        message: 'Match not found'
-      });
-    }
-
-    const clubId = String(req.user.club);
-
-    if (
-      clubId !== String(match.homeClub._id) &&
-      clubId !== String(match.awayClub._id)
-    ) {
-      return res.status(403).json({
-        message: 'This analysis is private to the two clubs playing this fixture'
-      });
-    }
-
-    res.json({
-      matchId: match._id,
-      visibility: 'participating-clubs-only',
-      notice: 'Baseline estimate only; not a trained or validated model.',
-      prediction: 'insufficient-data',
-      reason: 'A reliable model requires verified historical match data. No betting or wagering functionality is provided.'
     });
   } catch (error) {
     next(error);

@@ -51,10 +51,53 @@ export async function api(path, options = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(
+    const error = new Error(
       data?.message || `Request failed with status ${res.status}.`
     );
+
+    // Keep the HTTP status and server payload so screens can react to
+    // things like { subscriptionRequired: true } (HTTP 402).
+    error.status = res.status;
+    error.data = data;
+
+    throw error;
   }
 
   return data;
+}
+
+
+// Download a file (for example a PDF receipt) from a protected endpoint.
+export async function downloadFile(path, filename) {
+  const token = localStorage.getItem('tamaula_token');
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+
+  const res = await fetch(`${API}${cleanPath}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  });
+
+  if (!res.ok) {
+    let message = `Download failed (${res.status}).`;
+
+    try {
+      const data = await res.json();
+      if (data?.message) message = data.message;
+    } catch {
+      // Keep the default message.
+    }
+
+    throw new Error(message);
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

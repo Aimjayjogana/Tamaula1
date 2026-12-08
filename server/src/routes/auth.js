@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -9,6 +10,7 @@ import Player from '../models/Player.js';
 
 import upload from '../middleware/upload.js';
 import { uploadImage, deleteImage } from '../utils/uploadImage.js';
+import { getSubscriptionPricing, formatNaira, durationLabel } from '../utils/settings.js';
 
 const r = Router();
 
@@ -34,12 +36,27 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
       lga
     } = req.body;
 
+    const normalizedEmail = email?.toLowerCase().trim();
+
     if (
-      !name || !email || !password || !fullName ||
-      !dateOfBirth || !gender || !jerseyNumber || !club || !lga
+      !name?.trim() ||
+      !normalizedEmail ||
+      !password ||
+      !fullName?.trim() ||
+      !dateOfBirth ||
+      !gender ||
+      jerseyNumber === undefined ||
+      !club ||
+      !lga
     ) {
       return res.status(400).json({
         message: 'Please complete all required player registration fields.'
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        message: 'Password must contain at least 8 characters.'
       });
     }
 
@@ -51,7 +68,10 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
 
     const birthDate = new Date(dateOfBirth);
 
-    if (Number.isNaN(birthDate.getTime()) || birthDate >= new Date()) {
+    if (
+      Number.isNaN(birthDate.getTime()) ||
+      birthDate >= new Date()
+    ) {
       return res.status(400).json({
         message: 'Please provide a valid date of birth.'
       });
@@ -65,10 +85,10 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
       });
     }
 
-    // Only allow players to select an approved club in their chosen LGA.
+    // Players can only select an approved club in their chosen LGA.
     const selectedClub = await Club.findOne({
       _id: club,
-      lga: lga,
+      lga: lga.trim(),
       status: 'approved'
     });
 
@@ -79,7 +99,7 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
     }
 
     const existingUser = await User.findOne({
-      email: email.toLowerCase()
+      email: normalizedEmail
     });
 
     if (existingUser) {
@@ -95,8 +115,8 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
     const hash = await bcrypt.hash(password, 12);
 
     createdUser = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: normalizedEmail,
       password: hash,
       phone,
       role: 'player'
@@ -104,7 +124,7 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
 
     const player = await Player.create({
       user: createdUser._id,
-      fullName,
+      fullName: fullName.trim(),
       dateOfBirth: birthDate,
       gender,
       jerseyNumber: number,
@@ -126,6 +146,7 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
     }
 
     if (createdUser?._id) {
+      await Player.deleteOne({ user: createdUser._id }).catch(() => {});
       await User.findByIdAndDelete(createdUser._id).catch(() => {});
     }
 
@@ -153,14 +174,28 @@ r.post('/register-club', upload.single('image'), async (req, res, next) => {
       phone
     } = req.body;
 
-    if (!name || !email || !password || !clubName || !lga) {
+    const normalizedEmail = email?.toLowerCase().trim();
+
+    if (
+      !name?.trim() ||
+      !normalizedEmail ||
+      !password ||
+      !clubName?.trim() ||
+      !lga?.trim()
+    ) {
       return res.status(400).json({
         message: 'Please complete all required club registration fields.'
       });
     }
 
+    if (password.length < 8) {
+      return res.status(400).json({
+        message: 'Password must contain at least 8 characters.'
+      });
+    }
+
     const existingUser = await User.findOne({
-      email: email.toLowerCase()
+      email: normalizedEmail
     });
 
     if (existingUser) {
@@ -175,34 +210,43 @@ r.post('/register-club', upload.single('image'), async (req, res, next) => {
 
     const hash = await bcrypt.hash(password, 12);
 
+    // Club accounts are approved immediately.
+    // Dashboard access is controlled separately by subscription payment.
     createdUser = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: normalizedEmail,
       password: hash,
       phone,
       role: 'club',
-      status: 'pending'
+      status: 'approved'
     });
 
     const club = await Club.create({
-      name: clubName,
-      lga,
+      name: clubName.trim(),
+      lga: lga.trim(),
       homeGround,
-      contactEmail: email.toLowerCase(),
+      contactEmail: normalizedEmail,
       contactPhone: phone,
       manager: createdUser._id,
       logo: uploadedImage?.url || '',
       logoPublicId: uploadedImage?.publicId || '',
-      status: 'pending'
+      status: 'approved'
     });
 
     createdUser.club = club._id;
     await createdUser.save();
 
+    // The price is set by the Super Admin, never hardcoded.
+    const pricing = await getSubscriptionPricing();
+
     return res.status(201).json({
-      message: 'Club registration submitted for admin approval.',
+      message: `Club account created successfully. Please sign in and pay the ${durationLabel(pricing.durationMonths)} subscription of ${formatNaira(pricing.amountKobo)} to access your dashboard.`,
       clubId: club._id,
-      logo: club.logo
+      logo: club.logo,
+      subscriptionRequired: true,
+      subscriptionStatus: 'pending',
+      subscriptionAmount: pricing.amount,
+      subscriptionDurationMonths: pricing.durationMonths
     });
 
   } catch (e) {
@@ -211,6 +255,7 @@ r.post('/register-club', upload.single('image'), async (req, res, next) => {
     }
 
     if (createdUser?._id) {
+      await Club.deleteOne({ manager: createdUser._id }).catch(() => {});
       await User.findByIdAndDelete(createdUser._id).catch(() => {});
     }
 
@@ -227,23 +272,92 @@ r.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
+    const normalizedEmail = email?.toLowerCase().trim();
+
+    if (!normalizedEmail || !password) {
+      return res.status(400).json({
+        message: 'Email and password are required.'
+      });
+    }
+
     const user = await User.findOne({
-      email: email?.toLowerCase()
+      email: normalizedEmail
     });
 
     if (
       !user ||
-      !(await bcrypt.compare(password || '', user.password))
+      !(await bcrypt.compare(password, user.password))
     ) {
       return res.status(401).json({
         message: 'Incorrect email or password.'
       });
     }
 
-    if (user.status !== 'approved') {
+    // Only approved accounts can sign in.
+    // This applies to Super Admins, LGA Admins and players.
+    // Club subscription is checked separately.
+    if (user.role !== 'club' && user.status !== 'approved') {
       return res.status(403).json({
         message: 'Your account is awaiting approval or has been rejected.'
       });
+    }
+
+    // ======================================
+    // LGA ADMIN VALIDATION
+    // ======================================
+
+    if (user.role === 'lga_admin' && !user.lga) {
+      return res.status(403).json({
+        message: 'Your LGA Admin account has no assigned LGA. Contact the Super Administrator.'
+      });
+    }
+
+    // ======================================
+    // CLUB SUBSCRIPTION
+    // ======================================
+
+    let clubSubscription = null;
+
+    if (user.role === 'club') {
+      const club = user.club
+        ? await Club.findById(user.club).select(
+            'name lga subscriptionStatus subscriptionStartDate subscriptionExpiryDate'
+          )
+        : null;
+
+      if (!club) {
+        return res.status(403).json({
+          message: 'Your club account is not properly linked. Please contact support.'
+        });
+      }
+
+      const now = new Date();
+      const pricing = await getSubscriptionPricing();
+
+      const subscriptionActive =
+        club.subscriptionStatus === 'active' &&
+        club.subscriptionExpiryDate &&
+        new Date(club.subscriptionExpiryDate) > now;
+
+      clubSubscription = {
+        status: subscriptionActive
+          ? 'active'
+          : club.subscriptionStatus || 'pending',
+        active: Boolean(subscriptionActive),
+        startDate: club.subscriptionStartDate || null,
+        expiryDate: club.subscriptionExpiryDate || null,
+        amount: pricing.amount,
+        durationMonths: pricing.durationMonths,
+        renewalRequired: !subscriptionActive
+      };
+    }
+
+    // ======================================
+    // GENERATE JWT
+    // ======================================
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET is not configured.');
     }
 
     const token = jwt.sign(
@@ -252,15 +366,28 @@ r.post('/login', async (req, res, next) => {
       { expiresIn: '7d' }
     );
 
+    // ======================================
+    // USER RESPONSE
+    // ======================================
+
+    const userResponse = {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      club: user.club || null,
+
+      // Only LGA Admin accounts have an assigned LGA.
+      lga: user.role === 'lga_admin' ? user.lga : null
+    };
+
     return res.json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        club: user.club
-      }
+      user: userResponse,
+
+      ...(user.role === 'club' && {
+        subscription: clubSubscription
+      })
     });
 
   } catch (e) {

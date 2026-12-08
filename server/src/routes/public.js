@@ -9,35 +9,73 @@ import CompetitionRegistration from '../models/CompetitionRegistration.js';
 import Match from '../models/Match.js';
 
 import { calculateStandings } from '../utils/standings.js';
+import { getSubscriptionPricing } from '../utils/settings.js';
 
 const r = Router();
 
-/* =====================================================
-   HELPER: FIND COMPETITION BY SLUG OR MONGODB ID
-===================================================== */
+// ============================================
+// PUBLIC COMPETITION HELPERS
+// ============================================
 
-async function findCompetition(slug) {
-  if (mongoose.isValidObjectId(slug)) {
-    const competition = await Competition.findById(slug);
-    if (competition) return competition;
+// Public endpoints must only expose STATE competitions.
+const publicCompetitionFilter = {
+  scope: 'STATE',
+  status: { $ne: 'draft' }
+};
+
+async function findPublicCompetition(identifier) {
+  if (!identifier) return null;
+
+  let competition = null;
+
+  if (mongoose.isValidObjectId(identifier)) {
+    competition = await Competition.findOne({
+      _id: identifier,
+      ...publicCompetitionFilter
+    });
   }
 
-  return Competition.findOne({
-    slug: slug.toLowerCase()
-  });
+  if (!competition) {
+    competition = await Competition.findOne({
+      slug: identifier.toLowerCase(),
+      ...publicCompetitionFilter
+    });
+  }
+
+  return competition;
 }
 
-/* =====================================================
-   PUBLIC OVERVIEW
-===================================================== */
+// ============================================
+// PUBLIC OVERVIEW
+// ============================================
 
 r.get('/overview', async (req, res, next) => {
   try {
-    const [clubs, players, competitions, matches] = await Promise.all([
+    const publicCompetitions = await Competition.find(
+      publicCompetitionFilter
+    ).select('_id');
+
+    const competitionIds = publicCompetitions.map(item => item._id);
+
+    const [
+      clubs,
+      players,
+      competitions,
+      matches
+    ] = await Promise.all([
       Club.countDocuments({ status: 'approved' }),
+
       Player.countDocuments({ status: 'approved' }),
-      Competition.countDocuments({ status: 'active' }),
-      Match.countDocuments({ status: 'scheduled' })
+
+      Competition.countDocuments({
+        ...publicCompetitionFilter,
+        status: 'active'
+      }),
+
+      Match.countDocuments({
+        competition: { $in: competitionIds },
+        status: 'scheduled'
+      })
     ]);
 
     res.json({
@@ -46,91 +84,102 @@ r.get('/overview', async (req, res, next) => {
       competitions,
       upcomingMatches: matches
     });
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   PUBLIC CLUBS
-===================================================== */
+// ============================================
+// PUBLIC CLUBS
+// ============================================
 
 r.get('/clubs', async (req, res, next) => {
   try {
-    res.json(
-      await Club.find({ status: 'approved' })
-        .select('name lga homeGround logo description')
-        .sort('name')
-    );
-  } catch (e) {
-    next(e);
+    const clubs = await Club.find({
+      status: 'approved'
+    })
+      .select('name lga homeGround logo description')
+      .sort('name');
+
+    res.json(clubs);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   PUBLIC PLAYERS
-===================================================== */
+// ============================================
+// PUBLIC PLAYERS
+// ============================================
 
 r.get('/players', async (req, res, next) => {
   try {
-    res.json(
-      await Player.find({ status: 'approved' })
-        .populate('club', 'name logo')
-        .select('fullName position jerseyNumber profilePicture club stats')
-        .sort('fullName')
-    );
-  } catch (e) {
-    next(e);
+    const players = await Player.find({
+      status: 'approved'
+    })
+      .populate('club', 'name logo')
+      .select(
+        'fullName position jerseyNumber profilePicture club stats'
+      )
+      .sort('fullName');
+
+    res.json(players);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   ALL PUBLIC COMPETITIONS
-===================================================== */
+// ============================================
+// PUBLIC STATE COMPETITIONS ONLY
+// GET /api/public/competitions
+// ============================================
 
 r.get('/competitions', async (req, res, next) => {
   try {
-    res.json(
-      await Competition.find({
-        status: { $ne: 'draft' }
-      }).sort('-startDate')
-    );
-  } catch (e) {
-    next(e);
+    const competitions = await Competition.find(
+      publicCompetitionFilter
+    )
+      .sort('-startDate');
+
+    res.json(competitions);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   INDIVIDUAL COMPETITION DETAILS
-   GET /api/public/competitions/:slug
-===================================================== */
+// ============================================
+// INDIVIDUAL STATE COMPETITION
+// GET /api/public/competitions/:slug
+// ============================================
 
 r.get('/competitions/:slug', async (req, res, next) => {
   try {
-    const competition = await findCompetition(req.params.slug);
+    const competition = await findPublicCompetition(
+      req.params.slug
+    );
 
-    if (!competition || competition.status === 'draft') {
+    if (!competition) {
       return res.status(404).json({
         message: 'Competition not found'
       });
     }
 
     res.json(competition);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   COMPETITION PARTICIPATING CLUBS
-   Only approved registrations are displayed.
-===================================================== */
+// ============================================
+// STATE COMPETITION PARTICIPATING CLUBS
+// ============================================
 
 r.get('/competitions/:slug/clubs', async (req, res, next) => {
   try {
-    const competition = await findCompetition(req.params.slug);
+    const competition = await findPublicCompetition(
+      req.params.slug
+    );
 
-    if (!competition || competition.status === 'draft') {
+    if (!competition) {
       return res.status(404).json({
         message: 'Competition not found'
       });
@@ -152,44 +201,48 @@ r.get('/competitions/:slug/clubs', async (req, res, next) => {
       .filter(club => club.status === 'approved');
 
     res.json(clubs);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   COMPETITION STANDINGS
-   GET /api/public/competitions/:slug/standings
-===================================================== */
+// ============================================
+// STATE COMPETITION STANDINGS
+// ============================================
 
 r.get('/competitions/:slug/standings', async (req, res, next) => {
   try {
-    const competition = await findCompetition(req.params.slug);
+    const competition = await findPublicCompetition(
+      req.params.slug
+    );
 
-    if (!competition || competition.status === 'draft') {
+    if (!competition) {
       return res.status(404).json({
         message: 'Competition not found'
       });
     }
 
-    const standings = await calculateStandings(competition._id);
+    const standings = await calculateStandings(
+      competition._id
+    );
 
     res.json(standings);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   COMPETITION TOP SCORERS
-   Counts goals from completed matches in this competition.
-===================================================== */
+// ============================================
+// STATE COMPETITION TOP SCORERS
+// ============================================
 
 r.get('/competitions/:slug/top-scorers', async (req, res, next) => {
   try {
-    const competition = await findCompetition(req.params.slug);
+    const competition = await findPublicCompetition(
+      req.params.slug
+    );
 
-    if (!competition || competition.status === 'draft') {
+    if (!competition) {
       return res.status(404).json({
         message: 'Competition not found'
       });
@@ -219,7 +272,6 @@ r.get('/competitions/:slug/top-scorers', async (req, res, next) => {
 
         const player = event.player;
 
-        // Only approved players appear publicly.
         if (player.status !== 'approved') {
           continue;
         }
@@ -255,20 +307,22 @@ r.get('/competitions/:slug/top-scorers', async (req, res, next) => {
       }));
 
     res.json(results);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   COMPETITION FIXTURES AND RESULTS
-===================================================== */
+// ============================================
+// STATE COMPETITION FIXTURES AND RESULTS
+// ============================================
 
 r.get('/competitions/:slug/matches', async (req, res, next) => {
   try {
-    const competition = await findCompetition(req.params.slug);
+    const competition = await findPublicCompetition(
+      req.params.slug
+    );
 
-    if (!competition || competition.status === 'draft') {
+    if (!competition) {
       return res.status(404).json({
         message: 'Competition not found'
       });
@@ -283,44 +337,88 @@ r.get('/competitions/:slug/matches', async (req, res, next) => {
       .sort({ kickoff: 1 });
 
     res.json(matches);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   ALL PUBLIC MATCHES
-===================================================== */
+// ============================================
+// ALL PUBLIC MATCHES
+// STATE COMPETITIONS ONLY
+// ============================================
 
 r.get('/matches', async (req, res, next) => {
   try {
-    res.json(
-      await Match.find()
-        .populate('homeClub', 'name logo')
-        .populate('awayClub', 'name logo')
-        .populate('competition', 'name slug')
-        .sort('kickoff')
-        .limit(100)
+    const competitions = await Competition.find(
+      publicCompetitionFilter
+    ).select('_id');
+
+    const competitionIds = competitions.map(
+      competition => competition._id
     );
-  } catch (e) {
-    next(e);
+
+    const matches = await Match.find({
+      competition: { $in: competitionIds }
+    })
+      .populate('homeClub', 'name logo')
+      .populate('awayClub', 'name logo')
+      .populate('competition', 'name slug')
+      .sort('kickoff')
+      .limit(100);
+
+    res.json(matches);
+  } catch (error) {
+    next(error);
   }
 });
 
-/* =====================================================
-   LEGACY STANDINGS ROUTE
-   Keeps existing frontend requests working.
-===================================================== */
+// ============================================
+// LEGACY STANDINGS ROUTE
+// STATE COMPETITIONS ONLY
+// ============================================
 
 r.get('/standings/:competitionId', async (req, res, next) => {
   try {
-    const standings = await calculateStandings(
+    const competition = await findPublicCompetition(
       req.params.competitionId
     );
 
+    if (!competition) {
+      return res.status(404).json({
+        message: 'Competition not found'
+      });
+    }
+
+    const standings = await calculateStandings(
+      competition._id
+    );
+
     res.json(standings);
-  } catch (e) {
-    next(e);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// CURRENT CLUB SUBSCRIPTION PRICE
+// GET /api/public/pricing
+// Shown on the registration page. Set by the Super Admin.
+// ============================================
+
+r.get('/pricing', async (req, res, next) => {
+  try {
+    const pricing = await getSubscriptionPricing();
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      subscription: {
+        amount: pricing.amount,
+        currency: pricing.currency,
+        durationMonths: pricing.durationMonths
+      }
+    });
+  } catch (error) {
+    next(error);
   }
 });
 

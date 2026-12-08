@@ -12,6 +12,9 @@ import { api } from './api';
 import ClubDashboard from './ClubDashboard';
 import AdminDashboard from './AdminDashboard';
 import PlayerDashboard from './PlayerDashboard';
+import LgaAdminDashboard from './pages/LgaAdminDashboard';
+import PaymentCallback from './PaymentCallback';
+import { formatNaira, periodLabel } from './SubscriptionPricing';
 
 // Competition components
 import Competitions from './Competitions';
@@ -1047,8 +1050,17 @@ function Login({ role }) {
 
   const roleNames = {
     admin: 'Administrator',
+    lga: 'LGA Administrator',
     club: 'Club',
     player: 'Player'
+  };
+
+  // Which account roles may use each login page.
+  const allowedRoles = {
+    admin: ['super_admin', 'admin'],
+    lga: ['lga_admin'],
+    club: ['club'],
+    player: ['player']
   };
 
   async function submit(e) {
@@ -1061,7 +1073,7 @@ function Login({ role }) {
         body: JSON.stringify(form)
       });
 
-      if (data.user?.role !== role) {
+      if (!allowedRoles[role]?.includes(data.user?.role)) {
         setError(
           `This login is for ${roleNames[role]} accounts. Please use the correct login page.`
         );
@@ -1106,8 +1118,8 @@ function Login({ role }) {
       </form>
 
       <p className="auth-switch">
-        {role === 'admin'
-          ? 'Administrator access only.'
+        {role === 'admin' || role === 'lga'
+          ? 'Authorised administrators only.'
           : (
             <>
               New to TAMAULA? <Link to="/register">Create an account</Link>
@@ -1135,6 +1147,7 @@ function LoginSelector() {
       <div className="dashboard-grid">
         {[
           ['Administrator', '/login/admin'],
+          ['LGA Administrator', '/login/lga'],
           ['Club', '/login/club'],
           ['Player', '/login/player']
         ].map(([label, path]) => (
@@ -1183,6 +1196,14 @@ function Register() {
 
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [pricing, setPricing] = useState(null);
+
+  // Current club subscription price (set by the Super Admin).
+  useEffect(() => {
+    api('/public/pricing')
+      .then(result => setPricing(result.subscription || null))
+      .catch(() => setPricing(null));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1575,6 +1596,14 @@ function Register() {
           )}
         </div>
 
+        {role === 'club' && pricing && (
+          <div className="notice">
+            Club access requires a subscription of{' '}
+            <strong>{formatNaira(pricing.amount)}</strong> per{' '}
+            {periodLabel(pricing.durationMonths)}, payable after you sign in.
+          </div>
+        )}
+
         {error && <div className="error">{error}</div>}
 
         {msg && (
@@ -1620,8 +1649,12 @@ function Dashboard() {
     );
   }
 
-  if (user.role === 'admin') {
+  if (user.role === 'super_admin' || user.role === 'admin') {
     return <AdminDashboard />;
+  }
+
+  if (user.role === 'lga_admin') {
+    return <LgaAdminDashboard />;
   }
 
   if (user.role === 'club') {
@@ -1729,6 +1762,11 @@ export default function App() {
         />
 
         <Route
+          path="/login/lga"
+          element={<Login role="lga" />}
+        />
+
+        <Route
           path="/login/club"
           element={<Login role="club" />}
         />
@@ -1741,6 +1779,16 @@ export default function App() {
         <Route path="/register" element={<Register />} />
 
         <Route path="/dashboard" element={<Dashboard />} />
+
+        <Route
+          path="/payment/callback"
+          element={<PaymentCallback kind="subscription" />}
+        />
+
+        <Route
+          path="/competition-payment/verify"
+          element={<PaymentCallback kind="competition" />}
+        />
 
         <Route path="*" element={<NotFound />} />
       </Routes>
