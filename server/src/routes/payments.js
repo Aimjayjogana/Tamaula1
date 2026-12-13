@@ -1,5 +1,7 @@
 
 import PDFDocument from "pdfkit";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import { Router } from "express";
 import crypto from "crypto";
 
@@ -16,6 +18,16 @@ import {
 } from "../utils/settings.js";
 
 const r = Router();
+
+// Logo shown on PDF receipts (skipped quietly if the file is missing).
+const RECEIPT_LOGO = (() => {
+  try {
+    const file = fileURLToPath(new URL("../assets/logo-mark.png", import.meta.url));
+    return fs.existsSync(file) ? file : null;
+  } catch {
+    return null;
+  }
+})();
 
 // NOTE: The subscription price and duration are NOT hardcoded.
 // The Super Admin sets them from the dashboard (Setting model).
@@ -925,6 +937,14 @@ r.get(
         .fontSize(27)
         .fillColor("#172554")
         .text("TAMAULA", left, 55);
+
+      if (RECEIPT_LOGO) {
+        try {
+          doc.image(RECEIPT_LOGO, right - 54, 46, { width: 54 });
+        } catch {
+          // A logo problem must never stop the receipt from downloading.
+        }
+      }
 
       doc
         .font("Helvetica")

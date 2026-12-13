@@ -28,11 +28,18 @@ async function requireActiveSubscription(req, res, next) {
     }
 
     const club = await Club.findById(req.user.club)
-      .select('subscriptionStatus subscriptionExpiryDate');
+      .select('status subscriptionStatus subscriptionExpiryDate');
 
     if (!club) {
       return res.status(404).json({
         message: 'Club profile not found.'
+      });
+    }
+
+    // A rejected club must not keep using the platform.
+    if (club.status === 'rejected') {
+      return res.status(403).json({
+        message: 'This club has been rejected. Contact tamaulateam@gmail.com for help.'
       });
     }
 
@@ -160,8 +167,19 @@ r.patch('/players/:id/decision', async (req, res, next) => {
 
 r.get('/competitions', async (req, res, next) => {
   try {
+    // A club only sees STATE competitions and the competitions of its own LGA.
+    // Friendly competitions need no registration, so they are not listed here.
+    const club = await Club.findById(own(req)).select('lga');
+
     const [competitions, registrations] = await Promise.all([
-      Competition.find({ status: 'active' }).sort('-startDate'),
+      Competition.find({
+        status: 'active',
+        format: { $ne: 'friendly' },
+        $or: [
+          { scope: 'STATE' },
+          { scope: 'LGA', lga: club?.lga || null }
+        ]
+      }).sort('-startDate'),
 
       CompetitionRegistration.find({ club: own(req) })
         .populate('competition', 'name slug status')
@@ -196,6 +214,33 @@ r.post('/competitions/:id/register', async (req, res, next) => {
     if (!competition) {
       return res.status(404).json({
         message: 'Active competition not found.'
+      });
+    }
+
+    if (competition.format === 'friendly') {
+      return res.status(400).json({
+        message: 'Friendly matches do not need registration. An administrator schedules them.'
+      });
+    }
+
+    const ownClub = await Club.findById(own(req)).select('lga status');
+
+    if (
+      competition.scope === 'LGA' &&
+      String(competition.lga || '').trim().toLowerCase() !==
+        String(ownClub?.lga || '').trim().toLowerCase()
+    ) {
+      return res.status(403).json({
+        message: 'Your club is not eligible for this LGA competition.'
+      });
+    }
+
+    if (
+      competition.registrationDeadline &&
+      new Date() > new Date(competition.registrationDeadline)
+    ) {
+      return res.status(400).json({
+        message: 'The registration deadline for this competition has passed.'
       });
     }
 
@@ -417,6 +462,12 @@ r.put('/matches/:id/lineup', async (req, res, next) => {
       });
     }
 
+    if (submittedPlayers.length > 40) {
+      return res.status(400).json({
+        message: 'A lineup cannot contain more than 40 players.'
+      });
+    }
+
     const playerIds = submittedPlayers.map(item => item?.player);
 
     if (
@@ -442,7 +493,7 @@ r.put('/matches/:id/lineup', async (req, res, next) => {
 
     const lineup = submittedPlayers.map(item => ({
       player: item.player,
-      position: typeof item.position === 'string' ? item.position : '',
+      position: typeof item.position === 'string' ? item.position.trim().slice(0, 30) : '',
       isStarter: item.isStarter !== false
     }));
 

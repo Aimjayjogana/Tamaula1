@@ -17,18 +17,20 @@ import {
   ArrowLeftRight,
   MapPin,
   AlertCircle
+  , MessageSquare
 } from 'lucide-react';
 
-import { api, downloadFile } from './api';
+import { api, downloadFile, goToPayment } from './api';
 import SubscriptionGate from './SubscriptionGate';
+import Messages, { useUnreadMessages } from './Messages';
 import { formatNaira } from './SubscriptionPricing';
 import './ClubDashboard.css';
 
 const styles = {
   page: {
     minHeight: '100vh',
-    background: '#f4f7f2',
-    color: '#17251b',
+    background: '#f0f3f9',
+    color: '#151a27',
     padding: '30px 4%',
     fontFamily: 'inherit'
   },
@@ -46,14 +48,14 @@ const styles = {
     background: '#fff',
     padding: '22px',
     borderRadius: '15px',
-    border: '1px solid #e5ebe4'
+    border: '1px solid #e0e6ef'
   },
   statIcon: {
     width: '42px',
     height: '42px',
     borderRadius: '12px',
-    background: '#eaf2e9',
-    color: '#245b35',
+    background: '#e6ecf5',
+    color: '#1e3461',
     display: 'grid',
     placeItems: 'center',
     marginBottom: '15px'
@@ -65,7 +67,7 @@ const styles = {
     marginBottom: '4px'
   },
   statLabel: {
-    color: '#718078',
+    color: '#707681',
     fontSize: '12px',
     fontWeight: 700,
     letterSpacing: '1px'
@@ -77,7 +79,7 @@ const styles = {
     alignItems: 'start'
   },
   sidebar: {
-    background: '#173c25',
+    background: '#17213c',
     color: '#fff',
     borderRadius: '16px',
     padding: '15px',
@@ -93,22 +95,22 @@ const styles = {
     border: 0,
     borderRadius: '9px',
     background: 'transparent',
-    color: '#d5e3d7',
+    color: '#d2d9e7',
     cursor: 'pointer',
     textAlign: 'left',
     fontWeight: 650,
     marginBottom: '5px'
   },
   activeNav: {
-    background: '#d5ed85',
-    color: '#173c25'
+    background: '#ebae5e',
+    color: '#17213c'
   },
   content: {
     minWidth: 0
   },
   panel: {
     background: '#fff',
-    border: '1px solid #e5ebe4',
+    border: '1px solid #e0e6ef',
     borderRadius: '15px',
     padding: '22px',
     marginBottom: '20px'
@@ -124,7 +126,7 @@ const styles = {
     gap: '15px'
   },
   card: {
-    border: '1px solid #e6ece5',
+    border: '1px solid #e2e7ef',
     borderRadius: '12px',
     padding: '17px',
     background: '#fff'
@@ -135,8 +137,8 @@ const styles = {
     padding: '5px 10px',
     fontSize: '11px',
     fontWeight: 800,
-    background: '#edf3e9',
-    color: '#285b35',
+    background: '#e7ecf5',
+    color: '#1f3664',
     textTransform: 'capitalize'
   },
   tableWrap: {
@@ -149,24 +151,24 @@ const styles = {
   },
   th: {
     textAlign: 'left',
-    color: '#718078',
+    color: '#707681',
     fontSize: '11px',
     letterSpacing: '1px',
     padding: '13px 10px',
-    borderBottom: '1px solid #e7ece6'
+    borderBottom: '1px solid #e2e7f0'
   },
   td: {
     padding: '14px 10px',
-    borderBottom: '1px solid #edf0ec',
+    borderBottom: '1px solid #e7ecf5',
     fontSize: '13px'
   },
   empty: {
     padding: '35px 15px',
     textAlign: 'center',
-    color: '#718078'
+    color: '#707681'
   },
   muted: {
-    color: '#718078',
+    color: '#707681',
     fontSize: '14px'
   },
   button: {
@@ -181,12 +183,12 @@ const styles = {
     gap: '8px'
   },
   primary: {
-    background: '#174d2b',
+    background: '#17254d',
     color: '#fff'
   },
   light: {
-    background: '#e8efe8',
-    color: '#174d2b'
+    background: '#e6eaf1',
+    color: '#17254d'
   },
   danger: {
     background: '#fee9e7',
@@ -217,7 +219,8 @@ const sections = [
   { id: 'players', label: 'Player management', icon: Users },
   { id: 'competitions', label: 'Competitions', icon: Trophy },
   { id: 'matches', label: 'Fixtures & results', icon: CalendarDays },
-  { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight }
+  { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
+  { id: 'messages', label: 'Messages', icon: MessageSquare }
 ];
 
 function formatDate(date) {
@@ -240,6 +243,7 @@ function getId(value) {
 
 export default function ClubDashboard() {
   const [section, setSection] = useState('overview');
+  const unreadMessages = useUnreadMessages();
 
   const [club, setClub] = useState(null);
   const [players, setPlayers] = useState([]);
@@ -347,7 +351,7 @@ export default function ClubDashboard() {
           throw new Error('Payment page could not be opened. Please try again.');
         }
 
-        window.location.href = result.authorizationUrl;
+        goToPayment(result.authorizationUrl);
         return;
       }
 
@@ -1198,6 +1202,21 @@ export default function ClubDashboard() {
                 >
                   <Icon size={18} />
                   {item.label}
+                  {item.id === 'messages' && unreadMessages > 0 && (
+                    <span
+                      style={{
+                        marginLeft: 'auto',
+                        background: '#e03131',
+                        color: '#fff',
+                        borderRadius: 99,
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: '2px 8px'
+                      }}
+                    >
+                      {unreadMessages}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1217,6 +1236,16 @@ export default function ClubDashboard() {
             {section === 'competitions' && renderCompetitions()}
             {section === 'matches' && renderMatches()}
             {section === 'transfers' && renderTransfers()}
+            {section === 'messages' && (
+              <div>
+                <h2 style={{ margin: '0 0 6px' }}>Messages</h2>
+                <p style={{ margin: '0 0 16px', color: '#5a606c' }}>
+                  Message the administrators, your LGA admin, other clubs and your own
+                  players. Use it to arrange friendly matches too.
+                </p>
+                <Messages theme="light" />
+              </div>
+            )}
           </section>
         </div>
 

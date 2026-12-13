@@ -50,6 +50,22 @@ export async function api(path, options = {}) {
     };
   }
 
+  // An expired or invalid session: sign the person out cleanly instead of
+  // leaving them on a dashboard where every action fails.
+  if (
+    res.status === 401 &&
+    token &&
+    !cleanPath.startsWith('/auth/login')
+  ) {
+    localStorage.removeItem('tamaula_token');
+    localStorage.removeItem('tamaula_user');
+    window.dispatchEvent(new Event('tamaula-auth-change'));
+
+    if (!window.location.pathname.startsWith('/login')) {
+      window.location.assign('/login');
+    }
+  }
+
   if (!res.ok) {
     const error = new Error(
       data?.message || `Request failed with status ${res.status}.`
@@ -100,4 +116,28 @@ export async function downloadFile(path, filename) {
   link.remove();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+// Only follow payment links that really point to Paystack's checkout.
+// This stops a tampered response from sending someone to a fake payment page.
+export function goToPayment(url) {
+  let parsed;
+
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('The payment link was not valid. Please try again.');
+  }
+
+  const trusted =
+    parsed.protocol === 'https:' &&
+    (parsed.hostname === 'checkout.paystack.com' ||
+      parsed.hostname.endsWith('.paystack.com'));
+
+  if (!trusted) {
+    throw new Error('The payment link was not recognised, so it was not opened.');
+  }
+
+  window.location.href = parsed.toString();
 }

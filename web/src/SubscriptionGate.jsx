@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, AlertCircle, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
-import { api } from './api';
+import { CreditCard, AlertCircle, LogOut, RefreshCw } from 'lucide-react';
+import { api, goToPayment } from './api';
 import { formatNaira, periodLabel } from './SubscriptionPricing';
 
 /* =====================================================
@@ -56,7 +56,7 @@ export default function SubscriptionGate({ reason, onRefresh }) {
         throw new Error('Payment page could not be opened. Please try again.');
       }
 
-      window.location.href = result.authorizationUrl;
+      goToPayment(result.authorizationUrl);
     } catch (e) {
       setError(e.message || 'Unable to start payment.');
       setPaying(false);
@@ -79,21 +79,21 @@ export default function SubscriptionGate({ reason, onRefresh }) {
       <div
         style={{
           background: '#fff',
-          border: '1px solid #e5ebe4',
+          border: '1px solid #e0e6ef',
           borderRadius: 16,
           padding: 32,
           textAlign: 'center',
-          color: '#17251b'
+          color: '#151a27'
         }}
       >
-        <ShieldCheck size={44} color="#245b35" />
+        <img src="/brand.png" alt="TAMAULA" width="64" height="64" style={{ borderRadius: '50%' }} />
 
         <h1 style={{ margin: '14px 0 6px' }}>
           {expired ? 'Renew your subscription' : 'Activate your club'}
           <span>.</span>
         </h1>
 
-        <p style={{ color: '#5b6b5f', lineHeight: 1.6 }}>
+        <p style={{ color: '#5a606c', lineHeight: 1.6 }}>
           {reason?.message ||
             'A club subscription gives you access to your TAMAULA dashboard, players, transfers and competitions.'}
         </p>
@@ -107,10 +107,10 @@ export default function SubscriptionGate({ reason, onRefresh }) {
                 margin: '22px 0',
                 padding: 20,
                 borderRadius: 12,
-                background: '#eaf2e9'
+                background: '#e6ecf5'
               }}
             >
-              <div style={{ fontSize: 34, fontWeight: 800, color: '#245b35' }}>
+              <div style={{ fontSize: 34, fontWeight: 800, color: '#1e3461' }}>
                 {formatNaira(amount)}
                 {months ? (
                   <span style={{ fontSize: 15, fontWeight: 600 }}>
@@ -120,7 +120,7 @@ export default function SubscriptionGate({ reason, onRefresh }) {
               </div>
 
               {info?.expiryDate && (
-                <small style={{ color: '#5b6b5f' }}>
+                <small style={{ color: '#5a606c' }}>
                   {expired ? 'Expired on' : 'Active until'} {formatDate(info.expiryDate)}
                 </small>
               )}
@@ -161,6 +161,13 @@ export default function SubscriptionGate({ reason, onRefresh }) {
           <button className="btn full" type="button" onClick={signOut}>
             <LogOut size={15} /> Sign out
           </button>
+
+          <small style={{ color: '#5a606c' }}>
+            Payment problem? Email{' '}
+            <a href="mailto:tamaulateam@gmail.com" style={{ color: '#1e3461', fontWeight: 700 }}>
+              tamaulateam@gmail.com
+            </a>
+          </small>
         </div>
       </div>
     </main>

@@ -12,9 +12,9 @@
   padding: 25px 28px;
   margin-bottom: 28px;
   background: #ffffff;
-  border: 1px solid #e7eee7;
+  border: 1px solid #e4e9f1;
   border-radius: 20px;
-  box-shadow: 0 8px 30px rgba(20, 55, 30, 0.045);
+  box-shadow: 0 8px 30px rgba(20,29,55, 0.045);
 }
 
 .club-identity {
@@ -32,9 +32,9 @@
   place-items: center;
   overflow: hidden;
   border-radius: 18px;
-  background: #eaf2e9;
-  border: 1px solid #dce9dc;
-  color: #174d2b;
+  background: #e6ecf5;
+  border: 1px solid #dae0eb;
+  color: #17254d;
 }
 
 .club-logo img {
@@ -48,20 +48,20 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 2px;
-  color: #729078;
+  color: #707b92;
   margin-bottom: 7px;
 }
 
 .club-identity h1 {
   font-size: clamp(21px, 3vw, 30px);
   line-height: 1.2;
-  color: #173c25;
+  color: #17213c;
   margin: 0 0 7px;
   font-weight: 850;
 }
 
 .club-identity p {
-  color: #7b8a7e;
+  color: #7a808b;
   font-size: 13px;
   margin: 0;
 }
@@ -92,8 +92,8 @@
 }
 
 .refresh-button {
-  color: #174d2b;
-  background: #edf4eb;
+  color: #17254d;
+  background: #e9eef6;
 }
 
 .logout-button {
@@ -109,10 +109,10 @@
 }
 
 .club-sidebar {
-  background: linear-gradient(165deg, #173c25, #102c1b) !important;
+  background: linear-gradient(165deg, #17213c, #10172c) !important;
   border-radius: 20px !important;
   padding: 18px !important;
-  box-shadow: 0 12px 30px rgba(14, 48, 25, .13);
+  box-shadow: 0 12px 30px rgba(14,23,48, .13);
 }
 
 .club-sidebar button {
@@ -125,53 +125,53 @@
 }
 
 .club-sidebar button[style*="213"] {
-  color: #173c25;
+  color: #17213c;
 }
 
 /* Stats */
 
 .club-stat-card {
-  border: 1px solid #e8eee7 !important;
+  border: 1px solid #e4e9f1 !important;
   border-radius: 17px !important;
   padding: 23px !important;
-  box-shadow: 0 6px 22px rgba(20, 55, 30, .035);
+  box-shadow: 0 6px 22px rgba(20,29,55, .035);
   transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .club-stat-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 26px rgba(20, 55, 30, .08);
+  box-shadow: 0 12px 26px rgba(20,29,55, .08);
 }
 
 .club-stat-card strong {
-  color: #173c25;
+  color: #17213c;
 }
 
 /* Panels */
 
 .club-panel {
-  border: 1px solid #e8eee7 !important;
+  border: 1px solid #e4e9f1 !important;
   border-radius: 18px !important;
   padding: 25px !important;
-  box-shadow: 0 6px 24px rgba(20, 55, 30, .035);
+  box-shadow: 0 6px 24px rgba(20,29,55, .035);
 }
 
 .club-panel h2 {
-  color: #173c25;
+  color: #17213c;
   letter-spacing: -.3px;
 }
 
 .club-data-card {
-  border: 1px solid #e8eee7 !important;
+  border: 1px solid #e4e9f1 !important;
   border-radius: 15px !important;
   padding: 20px !important;
   transition: .2s ease;
 }
 
 .club-data-card:hover {
-  border-color: #b8d2b7 !important;
+  border-color: #b5bfd4 !important;
   transform: translateY(-3px);
-  box-shadow: 0 9px 22px rgba(20, 55, 30, .06);
+  box-shadow: 0 9px 22px rgba(20,29,55, .06);
 }
 
 /* Tables */
@@ -181,17 +181,17 @@
 }
 
 .club-panel thead th {
-  background: #f6f9f5;
-  color: #718078;
+  background: #f4f6fa;
+  color: #707681;
   font-weight: 800;
 }
 
 .club-panel tbody tr:hover {
-  background: #f8fbf7;
+  background: #f6f8fc;
 }
 
 .club-panel tbody td {
-  color: #34483a;
+  color: #323a4a;
 }
 
 /* Player pictures */

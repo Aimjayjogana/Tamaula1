@@ -11,14 +11,38 @@ import Player from '../models/Player.js';
 import upload from '../middleware/upload.js';
 import { uploadImage, deleteImage } from '../utils/uploadImage.js';
 import { getSubscriptionPricing, formatNaira, durationLabel } from '../utils/settings.js';
+import {
+  limitStrings,
+  loginLimiter,
+  registerLimiter,
+  EMAIL_PATTERN,
+  DUMMY_PASSWORD_HASH
+} from '../middleware/security.js';
 
 const r = Router();
+
+const MAX_PASSWORD_LENGTH = 128;
+
+const accountFieldLimits = {
+  name: 80,
+  email: 254,
+  password: MAX_PASSWORD_LENGTH,
+  phone: 20,
+  fullName: 100,
+  dateOfBirth: 30,
+  gender: 20,
+  jerseyNumber: 5,
+  club: 40,
+  lga: 60,
+  clubName: 100,
+  homeGround: 120
+};
 
 // ======================================
 // PLAYER REGISTRATION
 // ======================================
 
-r.post('/register-player', upload.single('image'), async (req, res, next) => {
+r.post('/register-player', registerLimiter, upload.single('image'), limitStrings(accountFieldLimits), async (req, res, next) => {
   let uploadedImage = null;
   let createdUser = null;
 
@@ -57,6 +81,12 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
     if (password.length < 8) {
       return res.status(400).json({
         message: 'Password must contain at least 8 characters.'
+      });
+    }
+
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: 'Please provide a valid email address.'
       });
     }
 
@@ -159,7 +189,7 @@ r.post('/register-player', upload.single('image'), async (req, res, next) => {
 // CLUB REGISTRATION
 // ======================================
 
-r.post('/register-club', upload.single('image'), async (req, res, next) => {
+r.post('/register-club', registerLimiter, upload.single('image'), limitStrings(accountFieldLimits), async (req, res, next) => {
   let uploadedImage = null;
   let createdUser = null;
 
@@ -191,6 +221,12 @@ r.post('/register-club', upload.single('image'), async (req, res, next) => {
     if (password.length < 8) {
       return res.status(400).json({
         message: 'Password must contain at least 8 characters.'
+      });
+    }
+
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: 'Please provide a valid email address.'
       });
     }
 
@@ -268,13 +304,13 @@ r.post('/register-club', upload.single('image'), async (req, res, next) => {
 // LOGIN
 // ======================================
 
-r.post('/login', async (req, res, next) => {
+r.post('/login', loginLimiter, limitStrings({ email: 254, password: MAX_PASSWORD_LENGTH }), async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
     const normalizedEmail = email?.toLowerCase().trim();
 
-    if (!normalizedEmail || !password) {
+    if (!normalizedEmail || !password || typeof password !== 'string') {
       return res.status(400).json({
         message: 'Email and password are required.'
       });
@@ -284,10 +320,14 @@ r.post('/login', async (req, res, next) => {
       email: normalizedEmail
     });
 
-    if (
-      !user ||
-      !(await bcrypt.compare(password, user.password))
-    ) {
+    // Always run bcrypt, even for unknown emails, so response time does
+    // not reveal whether an account exists.
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user?.password || DUMMY_PASSWORD_HASH
+    );
+
+    if (!user || !passwordMatches) {
       return res.status(401).json({
         message: 'Incorrect email or password.'
       });
@@ -321,13 +361,19 @@ r.post('/login', async (req, res, next) => {
     if (user.role === 'club') {
       const club = user.club
         ? await Club.findById(user.club).select(
-            'name lga subscriptionStatus subscriptionStartDate subscriptionExpiryDate'
+            'name lga status subscriptionStatus subscriptionStartDate subscriptionExpiryDate'
           )
         : null;
 
       if (!club) {
         return res.status(403).json({
           message: 'Your club account is not properly linked. Please contact support.'
+        });
+      }
+
+      if (club.status === 'rejected') {
+        return res.status(403).json({
+          message: 'This club has been rejected. Contact tamaulateam@gmail.com for help.'
         });
       }
 
@@ -363,7 +409,11 @@ r.post('/login', async (req, res, next) => {
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      // Administrators get shorter sessions than clubs and players.
+      {
+        expiresIn: ['super_admin', 'lga_admin'].includes(user.role) ? '12h' : '7d',
+        algorithm: 'HS256'
+      }
     );
 
     // ======================================

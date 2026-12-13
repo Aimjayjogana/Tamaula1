@@ -14,6 +14,7 @@ import AdminDashboard from './AdminDashboard';
 import PlayerDashboard from './PlayerDashboard';
 import LgaAdminDashboard from './pages/LgaAdminDashboard';
 import PaymentCallback from './PaymentCallback';
+import Contact, { CONTACT_EMAIL } from './Contact';
 import { formatNaira, periodLabel } from './SubscriptionPricing';
 
 // Competition components
@@ -39,7 +40,7 @@ const KANO_LGAS = [
 function Brand() {
   return (
     <Link to="/" className="brand">
-      <span className="brand-mark">T</span>
+      <img className="brand-mark" src="/brand.png" alt="TAMAULA logo" width="42" height="42" />
       <span>
         TAMAULA
         <small>GRASSROOTS FOOTBALL</small>
@@ -246,6 +247,7 @@ function Footer() {
           <Link to="/register?type=club">Register a club</Link>
           <Link to="/register?type=player">Player registration</Link>
           <Link to="/contact">Contact</Link>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </div>
 
         <div className="footer-note">
@@ -345,7 +347,9 @@ function Home() {
   return (
     <>
       <section className="hero">
-        <div className="hero-bg-ball">T</div>
+        <div className="hero-bg-ball">
+          <img src="/logo-mark.png" alt="" />
+        </div>
 
         <div className="wrap hero-content">
           <div className="eyebrow">
@@ -1696,9 +1700,15 @@ function NotFound() {
 ===================================================== */
 
 export default function App() {
+  const { pathname } = useLocation();
+
+  // Dashboards are full-screen workspaces with their own navigation and
+  // sign-out, so the public header and footer are hidden there.
+  const fullScreen = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+
   return (
     <>
-      <Header />
+      {!fullScreen && <Header />}
 
       <Routes>
         <Route path="/" element={<Home />} />
@@ -1778,10 +1788,17 @@ export default function App() {
 
         <Route path="/register" element={<Register />} />
 
+        <Route path="/contact" element={<Contact />} />
+
         <Route path="/dashboard" element={<Dashboard />} />
 
         <Route
           path="/payment/callback"
+          element={<PaymentCallback kind="subscription" />}
+        />
+
+        <Route
+          path="/subscription/verify"
           element={<PaymentCallback kind="subscription" />}
         />
 
@@ -1793,7 +1810,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      <Footer />
+      {!fullScreen && <Footer />}
     </>
   );
 }

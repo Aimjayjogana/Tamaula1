@@ -3,7 +3,7 @@
   min-height: 75vh;
   background: #f5f7f8;
   padding: 55px 20px 80px;
-  color: #172321;
+  color: #141926;
 }
 
 .pd-container {
@@ -29,7 +29,7 @@
 }
 
 .pd-eyebrow {
-  color: #718078;
+  color: #707681;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.8px;
@@ -42,12 +42,12 @@
 }
 
 .pd-topbar h1 span {
-  color: #16a36a;
+  color: #1a469f;
 }
 
 .pd-topbar p,
 .pd-panel-description {
-  color: #75817c;
+  color: #747982;
   margin: 0;
   line-height: 1.7;
   font-size: 14px;
@@ -59,15 +59,15 @@
   gap: 9px;
   padding: 12px 17px;
   background: white;
-  border: 1px solid #e1e8e4;
+  border: 1px solid #dde2ec;
   border-radius: 9px;
-  color: #35443d;
+  color: #343a45;
   font-weight: 700;
   cursor: pointer;
 }
 
 .pd-profile-hero {
-  background: #102d24;
+  background: #10182d;
   color: white;
   border-radius: 17px;
   padding: 30px;
@@ -89,11 +89,11 @@
   flex: 0 0 100px;
   border-radius: 50%;
   overflow: hidden;
-  background: #dce9e1;
+  background: #dae0eb;
   border: 4px solid rgba(255,255,255,.2);
   display: grid;
   place-items: center;
-  color: #14543a;
+  color: #142554;
   font-size: 38px;
   font-weight: 800;
 }
@@ -105,7 +105,7 @@
 }
 
 .pd-profile-label {
-  color: #a9c5b8;
+  color: #a7b2c7;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.7px;
@@ -117,14 +117,14 @@
 }
 
 .pd-profile-copy p {
-  color: #c0d0c8;
+  color: #bfc5d1;
   margin: 0 0 10px;
   font-size: 13px;
 }
 
 .pd-club-line {
   gap: 7px;
-  color: #d6e5dc;
+  color: #d3dbe8;
   font-size: 12px;
 }
 
@@ -166,7 +166,7 @@
 .pd-stat-card,
 .pd-panel {
   background: white;
-  border: 1px solid #e8eeea;
+  border: 1px solid #e5e9f1;
   border-radius: 13px;
 }
 
@@ -181,8 +181,8 @@
   width: 36px;
   height: 36px;
   border-radius: 9px;
-  background: #eaf6ef;
-  color: #168452;
+  background: #eaeef6;
+  color: #193c81;
   display: grid;
   place-items: center;
   margin-bottom: 5px;
@@ -194,7 +194,7 @@
 }
 
 .pd-stat-card > span {
-  color: #7d8983;
+  color: #7c818a;
   font-size: 11px;
   font-weight: 700;
 }
@@ -216,11 +216,11 @@
   justify-content: space-between;
   gap: 15px;
   margin-bottom: 22px;
-  color: #178456;
+  color: #1a3c81;
 }
 
 .pd-panel-heading h2 {
-  color: #172721;
+  color: #161b28;
   margin: 6px 0 0;
   font-size: 21px;
   letter-spacing: -.5px;
@@ -231,7 +231,7 @@
   justify-content: space-between;
   gap: 15px;
   padding: 13px 0;
-  border-bottom: 1px solid #edf1ee;
+  border-bottom: 1px solid #e8edf6;
   font-size: 13px;
 }
 
@@ -240,18 +240,18 @@
 }
 
 .pd-info-list span {
-  color: #87918b;
+  color: #868a92;
 }
 
 .pd-info-list strong {
   text-align: right;
-  color: #283a31;
+  color: #222a40;
   font-weight: 700;
 }
 
 .pd-profile-note {
-  background: #f3f8f5;
-  color: #65786d;
+  background: #f2f4f9;
+  color: #646b79;
   padding: 12px;
   border-radius: 8px;
   font-size: 11px;
@@ -272,7 +272,7 @@
 .pd-transfer-form label {
   display: grid;
   gap: 8px;
-  color: #34453c;
+  color: #333946;
   font-size: 12px;
   font-weight: 800;
 }
@@ -281,10 +281,10 @@
 .pd-transfer-form textarea {
   width: 100%;
   padding: 12px 13px;
-  border: 1px solid #dfe7e1;
+  border: 1px solid #dbe1eb;
   border-radius: 8px;
   background: #fff;
-  color: #24352c;
+  color: #1f263a;
   font: inherit;
   font-size: 13px;
   outline: none;
@@ -292,8 +292,8 @@
 
 .pd-transfer-form select:focus,
 .pd-transfer-form textarea:focus {
-  border-color: #1a9a64;
-  box-shadow: 0 0 0 3px rgba(26,154,100,.1);
+  border-color: #1d4697;
+  box-shadow: 0 0 0 3px rgba(29,70,151,.1);
 }
 
 .pd-transfer-form textarea {
@@ -307,7 +307,7 @@
   align-items: center;
   gap: 9px;
   padding: 13px 17px;
-  background: #168452;
+  background: #193c81;
   border: 0;
   border-radius: 8px;
   color: white;
@@ -318,7 +318,7 @@
 }
 
 .pd-primary-btn:hover {
-  background: #106b41;
+  background: #122f69;
 }
 
 .pd-primary-btn:disabled {
@@ -350,15 +350,15 @@
 .pd-empty {
   padding: 30px 15px;
   text-align: center;
-  color: #819087;
+  color: #808691;
 }
 
 .pd-empty svg {
-  color: #1b9660;
+  color: #1e4593;
 }
 
 .pd-empty h3 {
-  color: #283a31;
+  color: #222a40;
   margin: 10px 0 5px;
 }
 
@@ -373,25 +373,25 @@
 
 .pd-transfer-row {
   padding: 17px 0;
-  border-top: 1px solid #edf1ee;
+  border-top: 1px solid #e8edf6;
 }
 
 .pd-transfer-route {
   gap: 12px;
   flex-wrap: wrap;
-  color: #2c4035;
+  color: #262e46;
   font-size: 13px;
 }
 
 .pd-transfer-route svg {
-  color: #168452;
+  color: #193c81;
 }
 
 .pd-transfer-meta {
   justify-content: space-between;
   gap: 12px;
   margin-top: 10px;
-  color: #89948d;
+  color: #888c95;
   font-size: 11px;
 }
 
@@ -421,7 +421,7 @@
 
 .pd-transfer-reason {
   margin: 10px 0 0;
-  color: #77847c;
+  color: #767b85;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -429,7 +429,7 @@
 .pd-footer-note {
   gap: 9px;
   justify-content: center;
-  color: #839087;
+  color: #828791;
   font-size: 12px;
   text-align: center;
 }
@@ -443,11 +443,11 @@
   justify-content: center;
   text-align: center;
   gap: 12px;
-  color: #748078;
+  color: #737881;
 }
 
 .player-dashboard-message h2 {
-  color: #20362b;
+  color: #1e2538;
   margin: 5px 0 0;
 }
 
@@ -458,7 +458,7 @@
 
 .player-spin {
   animation: pd-spin 1s linear infinite;
-  color: #168452;
+  color: #193c81;
 }
 
 @keyframes pd-spin {

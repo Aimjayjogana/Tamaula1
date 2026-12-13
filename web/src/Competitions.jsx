@@ -22,11 +22,25 @@ function formatDate(date) {
   });
 }
 
+const FORMAT_FILTERS = [
+  { id: 'all', label: 'All competitions' },
+  { id: 'league', label: 'Leagues' },
+  { id: 'groups', label: 'Groups & knockout' },
+  { id: 'friendly', label: 'Friendly matches' }
+];
+
+const FORMAT_NAMES = {
+  league: 'League',
+  groups: 'Groups + Knockout',
+  friendly: 'Friendly'
+};
+
 function Competitions() {
   const [competitions, setCompetitions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [formatFilter, setFormatFilter] = useState('all');
 
   useEffect(() => {
     let active = true;
@@ -57,11 +71,20 @@ function Competitions() {
     };
   }, []);
 
-  const filteredCompetitions = competitions.filter(competition =>
-    `${competition.name || ''} ${competition.season || ''}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
+  const formatOf = competition => competition.format || 'league';
+
+  const filteredCompetitions = competitions.filter(
+    competition =>
+      (formatFilter === 'all' || formatOf(competition) === formatFilter) &&
+      `${competition.name || ''} ${competition.season || ''}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
   );
+
+  const countFor = id =>
+    id === 'all'
+      ? competitions.length
+      : competitions.filter(competition => formatOf(competition) === id).length;
 
   return (
     <main className="competitions-page">
@@ -119,6 +142,21 @@ function Competitions() {
           </div>
         </div>
 
+        <div className="competition-format-tabs" role="tablist">
+          {FORMAT_FILTERS.map(item => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={formatFilter === item.id}
+              key={item.id}
+              className={formatFilter === item.id ? 'active' : ''}
+              onClick={() => setFormatFilter(item.id)}
+            >
+              {item.label} <span>{countFor(item.id)}</span>
+            </button>
+          ))}
+        </div>
+
         {loading && (
           <div className="competition-message">
             <div className="competition-spinner" />
@@ -159,6 +197,10 @@ function Competitions() {
                     <div className="competition-card-icon">
                       <Trophy size={27} />
                     </div>
+
+                    <span className="competition-format-badge">
+                      {FORMAT_NAMES[formatOf(competition)]}
+                    </span>
 
                     <span className={`competition-status ${competition.status}`}>
                       {competition.status}

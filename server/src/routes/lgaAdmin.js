@@ -10,6 +10,7 @@ import Player from "../models/Player.js";
 import Competition from "../models/Competition.js";
 import Match from "../models/Match.js";
 import PlayerCallUp from "../models/PlayerCallUp.js";
+import { parseFormatFields, resolveMatchStage } from "../utils/competitionFormat.js";
 
 const r = Router();
 
@@ -228,7 +229,14 @@ r.post("/competitions", async (req, res) => {
       });
     }
 
+    const { fields: formatFields, error: formatError } = parseFormatFields(req.body);
+
+    if (formatError) {
+      return res.status(400).json({ message: formatError });
+    }
+
     const competition = await Competition.create({
+      ...formatFields,
       name: String(name).trim(),
       description: description || "",
       season: season || "",
@@ -356,6 +364,8 @@ r.post("/matches", async (req, res) => {
       }
     }
 
+    const { stage, group } = resolveMatchStage(selectedCompetition, req.body);
+
     const match = await Match.create({
       competition: selectedCompetition._id,
       homeClub,
@@ -363,6 +373,8 @@ r.post("/matches", async (req, res) => {
       kickoff: matchKickoff,
       venue: venue || "",
       round: round || "",
+      stage,
+      group,
       status: "scheduled",
       homeScore: 0,
       awayScore: 0

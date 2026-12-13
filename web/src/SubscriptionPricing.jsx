@@ -179,12 +179,12 @@ export default function SubscriptionPricing() {
         .sub-card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:22px; }
         .sub-price-banner { background:var(--ad-panel); border:1px solid var(--ad-border); border-radius:10px; padding:26px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
         .sub-price-banner .sub-price { font: 800 40px Manrope, sans-serif; color: var(--ad-green); line-height:1.1; }
-        .sub-price-banner small { color:#aebcb1; display:block; margin-top:6px; font-size:12px; }
+        .sub-price-banner small { color:#adb2bd; display:block; margin-top:6px; font-size:12px; }
         .sub-confirm { grid-column:1 / -1; border:1px solid var(--ad-border); border-radius:8px; padding:18px; background:rgba(255,255,255,.03); display:grid; gap:14px; }
-        .sub-confirm p { margin:0; color:#d6e0d8; font-size:13px; line-height:1.6; }
+        .sub-confirm p { margin:0; color:#d5d9e1; font-size:13px; line-height:1.6; }
         .sub-confirm-actions { display:flex; gap:10px; flex-wrap:wrap; }
-        .sub-ghost { background:transparent; color:#d6e0d8; border:1px solid var(--ad-border); border-radius:6px; padding:13px 18px; font-size:11px; font-weight:800; cursor:pointer; }
-        .sub-hint { color:#8fa095; font-size:11px; font-weight:500; line-height:1.5; }
+        .sub-ghost { background:transparent; color:#d5d9e1; border:1px solid var(--ad-border); border-radius:6px; padding:13px 18px; font-size:11px; font-weight:800; cursor:pointer; }
+        .sub-hint { color:#8e94a1; font-size:11px; font-weight:500; line-height:1.5; }
         .sub-section { margin-top:28px; }
         @media (max-width: 800px) { .sub-card-grid { grid-template-columns:1fr; } }
       `}</style>
@@ -232,7 +232,7 @@ export default function SubscriptionPricing() {
                 <span className="admin-kicker">CURRENT PRICE</span>
                 <div className="sub-price">
                   {formatNaira(current.amount)}
-                  <span style={{ fontSize: 16, color: "#aebcb1", fontWeight: 600 }}>
+                  <span style={{ fontSize: 16, color: "#adb2bd", fontWeight: 600 }}>
                     {" "}
                     / {periodLabel(current.durationMonths)}
                   </span>

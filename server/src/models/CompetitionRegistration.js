@@ -46,6 +46,15 @@ const schema = new mongoose.Schema(
       default: null,
     },
 
+    // Group letter (A, B, C...) for group-stage competitions.
+    group: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 2,
+      default: null,
+    },
+
     registeredAt: {
       type: Date,
       default: Date.now,

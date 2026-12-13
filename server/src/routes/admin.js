@@ -12,6 +12,7 @@ import CompetitionRegistration from "../models/CompetitionRegistration.js";
 import Match from "../models/Match.js";
 import { calculateStandings } from "../utils/standings.js";
 import Payment from "../models/Payment.js";
+import { parseFormatFields, resolveMatchStage } from "../utils/competitionFormat.js";
 import Setting from "../models/Setting.js";
 import {
   getPlatformSettings,
@@ -471,7 +472,14 @@ r.post("/competitions", async (req, res, next) => {
       });
     }
 
+    const { fields: formatFields, error: formatError } = parseFormatFields(req.body);
+
+    if (formatError) {
+      return res.status(400).json({ message: formatError });
+    }
+
     const competition = await Competition.create({
+      ...formatFields,
       name: name.trim(),
       season,
       description,
@@ -603,13 +611,17 @@ r.post("/matches", async (req, res, next) => {
       });
     }
 
+    const { stage, group } = resolveMatchStage(competitionRecord, req.body);
+
     const match = await Match.create({
       competition,
       homeClub,
       awayClub,
       kickoff: kickoffDate,
       venue,
-      round
+      round,
+      stage,
+      group
     });
 
     res.status(201).json({
@@ -844,6 +856,21 @@ r.patch("/matches/:id/complete", async (req, res, next) => {
     }
 
     updateMatchScore(match);
+
+    // Knockout matches cannot end level: a penalty result is required.
+    if (
+      match.stage === "knockout" &&
+      match.homeScore === match.awayScore &&
+      (match.homePenalties === null ||
+        match.homePenalties === undefined ||
+        match.homePenalties === match.awayPenalties)
+    ) {
+      return res.status(400).json({
+        message:
+          "This knockout match is level. Record the penalty shoot-out result before completing it."
+      });
+    }
+
     match.status = "completed";
 
     await match.save();

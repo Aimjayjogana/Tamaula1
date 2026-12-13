@@ -20,10 +20,14 @@ import {
   AlertCircle,
   ClipboardList,
   Flag,
-  UserMinus
+  UserMinus,
+  MessageSquare
 } from 'lucide-react';
 
 import { api } from '../api';
+import CompetitionManager, { CompetitionFormatFields, emptyFormatFields } from '../CompetitionManager';
+import Messages from '../Messages';
+import { useUnreadMessages } from '../Messages';
 
 /* =====================================================
    HELPERS
@@ -83,6 +87,7 @@ function getClubName(club) {
 
 export default function LgaAdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
+  const unreadMessages = useUnreadMessages();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [summary, setSummary] = useState(initialSummary);
@@ -102,6 +107,7 @@ export default function LgaAdminDashboard() {
   const [showCallUpForm, setShowCallUpForm] = useState(false);
 
   const [competitionForm, setCompetitionForm] = useState({
+    ...emptyFormatFields,
     name: '',
     description: '',
     season: '',
@@ -264,6 +270,11 @@ export default function LgaAdminDashboard() {
           registrationDeadline:
             competitionForm.registrationDeadline || null,
           registrationFee: Number(competitionForm.registrationFee || 0),
+          format: competitionForm.format,
+          homeAndAway: competitionForm.homeAndAway,
+          groupCount: competitionForm.groupCount,
+          advancePerGroup: competitionForm.advancePerGroup,
+          hasKnockout: competitionForm.hasKnockout,
           eligibility: {
             approvedClubsOnly: competitionForm.approvedClubsOnly,
             activeSubscriptionRequired:
@@ -273,6 +284,7 @@ export default function LgaAdminDashboard() {
       });
 
       setCompetitionForm({
+        ...emptyFormatFields,
         name: '',
         description: '',
         season: '',
@@ -434,7 +446,8 @@ export default function LgaAdminDashboard() {
     { id: 'players', label: 'Players', icon: Users },
     { id: 'competitions', label: 'Competitions', icon: Trophy },
     { id: 'matches', label: 'Matches', icon: CalendarDays },
-    { id: 'callups', label: 'LGA Call-ups', icon: UserCheck }
+    { id: 'callups', label: 'LGA Call-ups', icon: UserCheck },
+    { id: 'messages', label: 'Messages', icon: MessageSquare }
   ];
 
   /* =====================================================
@@ -562,7 +575,7 @@ export default function LgaAdminDashboard() {
             label="Registered Players"
             value={summary.totalPlayers}
             icon={Users}
-            color="#08916b"
+            color="#0f388a"
             description="Players in your LGA"
           />
 
@@ -753,11 +766,11 @@ export default function LgaAdminDashboard() {
         />
 
         <div className="lga-toolbar">
-          <SearchBox
-            value={clubSearch}
-            onChange={setClubSearch}
-            placeholder="Search clubs..."
-          />
+          {SearchBox({
+            value: clubSearch,
+            onChange: setClubSearch,
+            placeholder: 'Search clubs...'
+          })}
           <span className="lga-record-count">{filtered.length} clubs</span>
         </div>
 
@@ -836,11 +849,11 @@ export default function LgaAdminDashboard() {
         />
 
         <div className="lga-toolbar">
-          <SearchBox
-            value={playerSearch}
-            onChange={setPlayerSearch}
-            placeholder="Search players by name, club or position..."
-          />
+          {SearchBox({
+            value: playerSearch,
+            onChange: setPlayerSearch,
+            placeholder: 'Search players by name, club or position...'
+          })}
           <span className="lga-record-count">{filtered.length} players</span>
         </div>
 
@@ -1012,6 +1025,11 @@ export default function LgaAdminDashboard() {
                 />
               </label>
 
+              <CompetitionFormatFields
+                form={competitionForm}
+                setForm={setCompetitionForm}
+              />
+
               <label className="lga-full-field">
                 Description
                 <textarea
@@ -1117,6 +1135,13 @@ export default function LgaAdminDashboard() {
             description="Create your first competition for clubs in your Local Government Area."
           />
         )}
+
+        <div style={{ marginTop: 28 }}>
+          <CompetitionManager
+            apiBase="/lga-admin/competition-tools"
+            theme="light"
+          />
+        </div>
       </>
     );
   }
@@ -1607,22 +1632,35 @@ export default function LgaAdminDashboard() {
   function renderContent() {
     switch (activeTab) {
       case 'clubs':
-        return <ClubsPage />;
+        return ClubsPage();
 
       case 'players':
-        return <PlayersPage />;
+        return PlayersPage();
 
       case 'competitions':
-        return <CompetitionsPage />;
+        return CompetitionsPage();
 
       case 'matches':
-        return <MatchesPage />;
+        return MatchesPage();
 
       case 'callups':
-        return <CallUpsPage />;
+        return CallUpsPage();
+
+      case 'messages':
+        return (
+          <>
+            {SectionHeading({
+              eyebrow: 'COMMUNICATION',
+              title: 'Messages',
+              description:
+                'Message the Super Admin, other LGA admins, and the clubs and players in your LGA.'
+            })}
+            <Messages theme="light" />
+          </>
+        );
 
       default:
-        return <Overview />;
+        return Overview();
     }
   }
 
@@ -1648,12 +1686,12 @@ export default function LgaAdminDashboard() {
     <div className="lga-dashboard">
       <style>{`
         .lga-dashboard {
-          --lga-primary: #087f5b;
-          --lga-primary-dark: #066447;
-          --lga-ink: #172b24;
-          --lga-muted: #718078;
-          --lga-border: #e5ebe7;
-          --lga-bg: #f5f8f6;
+          --lga-primary: #0d317a;
+          --lga-primary-dark: #112459;
+          --lga-ink: #171c2b;
+          --lga-muted: #707681;
+          --lga-border: #e1e6ef;
+          --lga-bg: #f3f6fa;
           min-height: 100vh;
           background: var(--lga-bg);
           color: var(--lga-ink);
@@ -1669,7 +1707,7 @@ export default function LgaAdminDashboard() {
         }
 
         .lga-sidebar {
-          background: #102b22;
+          background: #10172b;
           color: white;
           padding: 25px 17px;
           display: flex;
@@ -1691,10 +1729,16 @@ export default function LgaAdminDashboard() {
           display: grid;
           place-items: center;
           border-radius: 12px;
-          background: #10a875;
+          background: #1444a4;
           color: white;
           font-weight: 900;
           font-size: 23px;
+        }
+
+        img.lga-brand-mark {
+          background: transparent;
+          object-fit: contain;
+          border-radius: 50%;
         }
 
         .lga-brand strong {
@@ -1705,14 +1749,14 @@ export default function LgaAdminDashboard() {
 
         .lga-brand small {
           display: block;
-          color: #a5c4b5;
+          color: #a3afc6;
           font-size: 9px;
           letter-spacing: 1.1px;
           margin-top: 3px;
         }
 
         .lga-sidebar-label {
-          color: #8ba99a;
+          color: #8994ab;
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.5px;
@@ -1731,7 +1775,7 @@ export default function LgaAdminDashboard() {
           border: 0;
           width: 100%;
           background: transparent;
-          color: #c1d3c9;
+          color: #c0c7d4;
           padding: 12px 11px;
           border-radius: 9px;
           text-align: left;
@@ -1740,14 +1784,24 @@ export default function LgaAdminDashboard() {
           transition: .2s;
         }
 
+        .lga-unread-badge {
+          margin-left: auto;
+          background: #e03131;
+          color: #fff;
+          border-radius: 99px;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 2px 8px;
+        }
+
         .lga-nav button:hover,
         .lga-nav button.active {
-          background: #1b4838;
+          background: #1b2748;
           color: white;
         }
 
         .lga-nav button.active {
-          box-shadow: inset 3px 0 #20c58b;
+          box-shadow: inset 3px 0 #2458c1;
         }
 
         .lga-sidebar-bottom {
@@ -1769,7 +1823,7 @@ export default function LgaAdminDashboard() {
           display: grid;
           place-items: center;
           border-radius: 50%;
-          background: #256b50;
+          background: #233c6d;
           font-weight: 800;
         }
 
@@ -1780,7 +1834,7 @@ export default function LgaAdminDashboard() {
 
         .lga-sidebar-user span {
           display: block;
-          color: #9bb8a9;
+          color: #99a4ba;
           font-size: 11px;
           margin-top: 3px;
         }
@@ -1827,7 +1881,7 @@ export default function LgaAdminDashboard() {
           color: var(--lga-primary);
           font-weight: 700;
           font-size: 12px;
-          background: #eaf6f0;
+          background: #eaeef6;
           padding: 9px 12px;
           border-radius: 30px;
         }
@@ -1872,8 +1926,8 @@ export default function LgaAdminDashboard() {
           display: flex;
           align-items: center;
           gap: 14px;
-          background: #eaf6f0;
-          border: 1px solid #d4eade;
+          background: #eaeef6;
+          border: 1px solid #d5dce9;
           border-radius: 13px;
           padding: 15px 18px;
           margin-bottom: 23px;
@@ -2051,7 +2105,7 @@ export default function LgaAdminDashboard() {
           border-radius: 50%;
           display: grid;
           place-items: center;
-          background: #e8f4ed;
+          background: #e7ecf5;
           color: var(--lga-primary);
           font-size: 13px;
           font-weight: 800;
@@ -2084,7 +2138,7 @@ export default function LgaAdminDashboard() {
           gap: 9px;
           min-width: 0;
           border: 1px solid var(--lga-border);
-          background: #fbfdfb;
+          background: #fbfcfd;
           color: var(--lga-ink);
           border-radius: 10px;
           padding: 14px;
@@ -2135,7 +2189,7 @@ export default function LgaAdminDashboard() {
 
         .lga-icon-button {
           border: 0;
-          background: #f0f4f1;
+          background: #edf1f7;
           color: var(--lga-ink);
           width: 35px;
           height: 35px;
@@ -2163,7 +2217,7 @@ export default function LgaAdminDashboard() {
         .lga-form-panel textarea {
           width: 100%;
           min-width: 0;
-          border: 1px solid #dfe7e2;
+          border: 1px solid #dbe1eb;
           background: white;
           border-radius: 8px;
           padding: 11px 12px;
@@ -2178,7 +2232,7 @@ export default function LgaAdminDashboard() {
         .lga-form-panel select:focus,
         .lga-form-panel textarea:focus {
           border-color: var(--lga-primary);
-          box-shadow: 0 0 0 3px rgba(8,127,91,.08);
+          box-shadow: 0 0 0 3px rgba(13,49,122,.08);
         }
 
         .lga-record-count {
@@ -2202,8 +2256,8 @@ export default function LgaAdminDashboard() {
         }
 
         .lga-table th {
-          background: #f7faf8;
-          color: #687a70;
+          background: #f6f8fb;
+          color: #676e7b;
           font-size: 10px;
           font-weight: 800;
           text-transform: uppercase;
@@ -2216,7 +2270,7 @@ export default function LgaAdminDashboard() {
           padding: 13px 15px;
           border-top: 1px solid var(--lga-border);
           font-size: 11px;
-          color: #43544b;
+          color: #424855;
           white-space: nowrap;
         }
 
@@ -2251,8 +2305,8 @@ export default function LgaAdminDashboard() {
           font-size: 9px;
           font-weight: 800;
           text-transform: capitalize;
-          background: #eef1ef;
-          color: #68756d;
+          background: #eeeff1;
+          color: #676c76;
           white-space: nowrap;
         }
 
@@ -2287,7 +2341,7 @@ export default function LgaAdminDashboard() {
           padding: 42px 20px;
           text-align: center;
           background: white;
-          border: 1px dashed #dbe5de;
+          border: 1px dashed #d7dee9;
           border-radius: 12px;
         }
 
@@ -2297,7 +2351,7 @@ export default function LgaAdminDashboard() {
           border-radius: 15px;
           display: grid;
           place-items: center;
-          background: #edf6f0;
+          background: #ecf0f7;
           color: var(--lga-primary);
           margin: 0 auto 14px;
         }
@@ -2345,7 +2399,7 @@ export default function LgaAdminDashboard() {
         .lga-form-grid label {
           display: grid;
           gap: 7px;
-          color: #52635a;
+          color: #515764;
           font-size: 11px;
           font-weight: 750;
           min-width: 0;
@@ -2366,7 +2420,7 @@ export default function LgaAdminDashboard() {
           align-items: center;
           gap: 9px;
           font-size: 11px;
-          color: #52635a;
+          color: #515764;
         }
 
         .lga-checkbox-group input {
@@ -2492,7 +2546,7 @@ export default function LgaAdminDashboard() {
           display: grid;
           place-items: center;
           border-radius: 10px;
-          background: #eaf5ee;
+          background: #e9eef6;
           color: var(--lga-primary);
           font-weight: 850;
         }
@@ -2619,7 +2673,7 @@ export default function LgaAdminDashboard() {
         .lga-loading-spinner {
           width: 39px;
           height: 39px;
-          border: 3px solid #dcebe2;
+          border: 3px solid #dbe1ec;
           border-top-color: var(--lga-primary);
           border-radius: 50%;
           animation: lga-rotate .8s linear infinite;
@@ -2726,7 +2780,7 @@ export default function LgaAdminDashboard() {
 
         <aside className={`lga-sidebar ${sidebarOpen ? 'open' : ''}`}>
           <div className="lga-brand">
-            <div className="lga-brand-mark">T</div>
+            <img className="lga-brand-mark" src="/brand.png" alt="TAMAULA logo" width="42" height="42" />
             <div>
               <strong>TAMAULA</strong>
               <small>LGA ADMINISTRATION</small>
@@ -2748,6 +2802,9 @@ export default function LgaAdminDashboard() {
                 >
                   <Icon size={18} />
                   {item.label}
+                  {item.id === 'messages' && unreadMessages > 0 && (
+                    <span className="lga-unread-badge">{unreadMessages}</span>
+                  )}
                 </button>
               );
             })}

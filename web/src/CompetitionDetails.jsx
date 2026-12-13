@@ -16,13 +16,25 @@ import {
 import { api } from './api';
 import './Competitions.css';
 
-const tabs = [
-  'Overview',
-  'Clubs',
-  'Standings',
-  'Top Scorers',
-  'Fixtures & Results'
-];
+function tabsFor(format) {
+  if (format === 'friendly') {
+    return ['Overview', 'Top Scorers', 'Fixtures & Results'];
+  }
+
+  return [
+    'Overview',
+    'Clubs',
+    format === 'groups' ? 'Group Tables' : 'Standings',
+    'Top Scorers',
+    'Fixtures & Results'
+  ];
+}
+
+const FORMAT_NAMES = {
+  league: 'League',
+  groups: 'Groups + Knockout',
+  friendly: 'Friendly matches'
+};
 
 function formatDate(date) {
   if (!date) return 'TBA';
@@ -128,6 +140,72 @@ function CompetitionDetails() {
     );
   }
 
+  const format = competition?.format || 'league';
+  const tabs = tabsFor(format);
+
+  // Group tables (one table per group) or a single league table.
+  const standingGroups = [];
+
+  standings.forEach(row => {
+    const key = row.group || '';
+    let entry = standingGroups.find(item => item[0] === key);
+
+    if (!entry) {
+      entry = [key, []];
+      standingGroups.push(entry);
+    }
+
+    entry[1].push(row);
+  });
+
+  function renderStandingsTable(rows) {
+    return (
+      <div className="competition-table-wrapper">
+        <table className="competition-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Club</th>
+              <th>P</th>
+              <th>W</th>
+              <th>D</th>
+              <th>L</th>
+              <th>GF</th>
+              <th>GA</th>
+              <th>GD</th>
+              <th>Pts</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={row.club?._id || index}>
+                <td>{index + 1}</td>
+
+                <td className="competition-table-club">
+                  {row.club?.logo && <img src={row.club.logo} alt="" />}
+                  <strong>{row.club?.name || 'Unknown club'}</strong>
+                </td>
+
+                <td>{row.played}</td>
+                <td>{row.wins}</td>
+                <td>{row.draws}</td>
+                <td>{row.losses}</td>
+                <td>{row.goalsFor}</td>
+                <td>{row.goalsAgainst}</td>
+                <td>
+                  {row.goalDifference > 0 ? '+' : ''}
+                  {row.goalDifference}
+                </td>
+                <td><strong>{row.points}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   const completedMatches = matches.filter(
     match => match.status === 'completed'
   );
@@ -171,6 +249,10 @@ function CompetitionDetails() {
                   {competition.season}
                 </span>
               )}
+
+              <span className="competition-format-badge">
+                {FORMAT_NAMES[format]}
+              </span>
 
               <span className={`competition-status ${competition.status}`}>
                 {competition.status}
@@ -292,10 +374,16 @@ function CompetitionDetails() {
             </div>
 
             <div className="competition-quick-links">
-              <button onClick={() => setActiveTab('Standings')}>
-                <Medal size={19} />
-                View League Table
-              </button>
+              {format !== 'friendly' && (
+                <button
+                  onClick={() =>
+                    setActiveTab(format === 'groups' ? 'Group Tables' : 'Standings')
+                  }
+                >
+                  <Medal size={19} />
+                  {format === 'groups' ? 'View Group Tables' : 'View League Table'}
+                </button>
+              )}
 
               <button onClick={() => setActiveTab('Top Scorers')}>
                 <Target size={19} />
@@ -354,12 +442,14 @@ function CompetitionDetails() {
 
         {/* LEAGUE STANDINGS */}
 
-        {activeTab === 'Standings' && (
+        {(activeTab === 'Standings' || activeTab === 'Group Tables') && (
           <section className="competition-tab-content">
             <div className="competition-section-heading">
               <div>
-                <span className="section-kicker">LEAGUE TABLE</span>
-                <h2>Competition Standings</h2>
+                <span className="section-kicker">
+                  {format === 'groups' ? 'GROUP STAGE' : 'LEAGUE TABLE'}
+                </span>
+                <h2>{format === 'groups' ? 'Group Tables' : 'Competition Standings'}</h2>
                 <p>
                   Win = 3 points · Draw = 1 point · Loss = 0 points
                 </p>
@@ -371,51 +461,14 @@ function CompetitionDetails() {
                 Standings will appear when approved clubs are registered.
               </div>
             ) : (
-              <div className="competition-table-wrapper">
-                <table className="competition-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Club</th>
-                      <th>P</th>
-                      <th>W</th>
-                      <th>D</th>
-                      <th>L</th>
-                      <th>GF</th>
-                      <th>GA</th>
-                      <th>GD</th>
-                      <th>Pts</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {standings.map((row, index) => (
-                      <tr key={row.club?._id || index}>
-                        <td>{index + 1}</td>
-
-                        <td className="competition-table-club">
-                          {row.club?.logo && (
-                            <img src={row.club.logo} alt="" />
-                          )}
-                          <strong>{row.club?.name || 'Unknown club'}</strong>
-                        </td>
-
-                        <td>{row.played}</td>
-                        <td>{row.wins}</td>
-                        <td>{row.draws}</td>
-                        <td>{row.losses}</td>
-                        <td>{row.goalsFor}</td>
-                        <td>{row.goalsAgainst}</td>
-                        <td>
-                          {row.goalDifference > 0 ? '+' : ''}
-                          {row.goalDifference}
-                        </td>
-                        <td><strong>{row.points}</strong></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              standingGroups.map(([group, rows]) => (
+                <div key={group || 'all'}>
+                  {group && (
+                    <h3 className="competition-group-title">Group {group}</h3>
+                  )}
+                  {renderStandingsTable(rows)}
+                </div>
+              ))
             )}
           </section>
         )}
@@ -499,7 +552,10 @@ function CompetitionDetails() {
                   <article className="competition-match-card" key={match._id}>
                     <div className="competition-match-meta">
                       <span>{formatDate(match.kickoff)}</span>
-                      <span>{match.round || 'Competition Match'}</span>
+                      <span>
+                        {match.group ? `Group ${match.group} · ` : ''}
+                        {match.round || 'Competition Match'}
+                      </span>
                       <span className={`match-status ${match.status}`}>
                         {match.status}
                       </span>
@@ -525,6 +581,14 @@ function CompetitionDetails() {
                         ) : (
                           <span className="match-vs">VS</span>
                         )}
+                        {match.homePenalties !== null &&
+                          match.homePenalties !== undefined &&
+                          match.awayPenalties !== null &&
+                          match.awayPenalties !== undefined && (
+                            <small className="match-pens">
+                              ({match.homePenalties}-{match.awayPenalties} pens)
+                            </small>
+                          )}
                       </div>
 
                       <div className="match-team away">

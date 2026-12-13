@@ -2,7 +2,7 @@
 import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(
-  { 
+  {
     player: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Player",

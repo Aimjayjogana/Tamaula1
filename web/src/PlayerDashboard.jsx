@@ -7,6 +7,7 @@ import {
   LogOut, CheckCircle2, Clock, XCircle
 } from 'lucide-react';
 import { api } from './api';
+import Messages, { useUnreadMessages } from './Messages';
 import './PlayerDashboard.css';
 
 function calculateAge(dateOfBirth) {
@@ -58,6 +59,7 @@ function transferStatus(status) {
 
 export default function PlayerDashboard() {
   const navigate = useNavigate();
+  const unreadMessages = useUnreadMessages();
 
   const [player, setPlayer] = useState(null);
   const [transfers, setTransfers] = useState([]);
@@ -379,6 +381,16 @@ export default function PlayerDashboard() {
               })}
             </div>
           )}
+        </section>
+
+        <section className="pd-section" id="messages" style={{ marginTop: 24 }}>
+          <h2 style={{ margin: '0 0 6px' }}>
+            Messages{unreadMessages > 0 ? ` (${unreadMessages} new)` : ''}
+          </h2>
+          <p style={{ margin: '0 0 14px', opacity: 0.75 }}>
+            Message your club, your LGA admin, teammates and the administrators.
+          </p>
+          <Messages theme="light" />
         </section>
 
         <div className="pd-footer-note">

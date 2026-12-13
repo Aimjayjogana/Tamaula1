@@ -20,6 +20,48 @@ const schema = new mongoose.Schema(
       default: "",
     },
 
+    // COMPETITION FORMAT
+    //  league   - everyone plays everyone (Premier League / La Liga style)
+    //  groups   - group stage, then optional knockout (Champions League style)
+    //  friendly - friendly matches between any approved clubs, no table
+    format: {
+      type: String,
+      enum: ["league", "groups", "friendly"],
+      default: "league",
+      index: true,
+    },
+
+    // true = home and away (double round-robin), false = single round-robin.
+    homeAndAway: {
+      type: Boolean,
+      default: true,
+    },
+
+    // Only used when format === "groups".
+    groupSettings: {
+      groupCount: {
+        type: Number,
+        default: 2,
+        min: 1,
+        max: 16,
+        validate: { validator: Number.isInteger, message: "Number of groups must be a whole number." },
+      },
+
+      // How many clubs from each group move on to the knockout stage.
+      advancePerGroup: {
+        type: Number,
+        default: 2,
+        min: 1,
+        max: 8,
+        validate: { validator: Number.isInteger, message: "Clubs advancing must be a whole number." },
+      },
+
+      hasKnockout: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
     startDate: Date,
     endDate: Date,
     registrationDeadline: Date,
@@ -97,6 +139,12 @@ schema.pre("validate", function () {
 
   if (this.scope === "STATE") {
     this.lga = null;
+  }
+
+  // Friendly competitions are open matches: no entry fee, no table.
+  if (this.format === "friendly") {
+    this.registrationFee = 0;
+    this.eligibility.activeSubscriptionRequired = false;
   }
 
   if (

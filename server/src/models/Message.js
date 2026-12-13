@@ -1,75 +1,62 @@
-
 import mongoose from 'mongoose';
 
+/**
+ * One direct message from one account to another.
+ * Broadcasts are stored as one Message per recipient (same broadcastId),
+ * so each person has their own read/deleted state.
+ */
 const schema = new mongoose.Schema(
   {
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      required: true,
+      index: true
     },
 
-    senderRole: {
-      type: String,
-      required: true
-    },
-
-    recipientType: {
-      type: String,
-      enum: ['user', 'club', 'lga', 'all_lga_admins', 'all_clubs', 'all_players'],
-      required: true
-    },
-
-    recipientUser: {
+    recipient: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      default: null
-    },
-
-    recipientClub: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Club',
-      default: null
-    },
-
-    recipientLga: {
-      type: String,
-      trim: true,
-      default: null
+      required: true,
+      index: true
     },
 
     subject: {
       type: String,
-      required: true,
       trim: true,
-      maxlength: 180
+      maxlength: 120,
+      default: ''
     },
 
     body: {
       type: String,
       required: true,
-      maxlength: 10000
+      trim: true,
+      maxlength: 2000
     },
 
-    readBy: [{
-      user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
-      },
-      readAt: Date
-    }],
+    readAt: {
+      type: Date,
+      default: null
+    },
 
-    archived: {
-      type: Boolean,
-      default: false
+    // Set when the message was sent to a whole group.
+    broadcastId: {
+      type: String,
+      default: null,
+      index: true
+    },
+
+    // Users who removed this message from their own view.
+    deletedFor: {
+      type: [mongoose.Schema.Types.ObjectId],
+      default: []
     }
   },
   { timestamps: true }
 );
 
-schema.index({ sender: 1, createdAt: -1 });
-schema.index({ recipientUser: 1, createdAt: -1 });
-schema.index({ recipientClub: 1, createdAt: -1 });
-schema.index({ recipientLga: 1, createdAt: -1 });
+schema.index({ recipient: 1, readAt: 1 });
+schema.index({ sender: 1, recipient: 1, createdAt: -1 });
 
 export default mongoose.model('Message', schema);

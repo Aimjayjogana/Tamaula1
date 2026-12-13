@@ -4,12 +4,14 @@ import {
   LayoutDashboard, ShieldCheck, Users, Trophy, CalendarDays,
   Menu, X, LogOut, RefreshCw, Check, XCircle, Plus,
   Clock, Activity, ChevronRight, AlertCircle,
-  Edit3, Trash2, Target, Save, Wallet
+  Edit3, Trash2, Target, Save, Wallet, MessageSquare
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "./api";
 import LgaAdminManagement from "./LgaAdminManagement";
 import SubscriptionPricing from "./SubscriptionPricing";
+import Messages, { useUnreadMessages } from "./Messages";
+import CompetitionManager, { CompetitionFormatFields, emptyFormatFields } from "./CompetitionManager";
 import "./AdminDashboard.css";
 
 const sections = [
@@ -19,10 +21,12 @@ const sections = [
   { id: "competitions", label: "Competitions", icon: Trophy },
   { id: "matches", label: "Match centre", icon: CalendarDays },
   { id: "lga-admins", label: "LGA Administrators", icon: Users },
-  { id: "pricing", label: "Subscription pricing", icon: Wallet }
+  { id: "pricing", label: "Subscription pricing", icon: Wallet },
+  { id: "messages", label: "Messages", icon: MessageSquare }
 ];
 
 const emptyCompetition = {
+  ...emptyFormatFields,
   name: "",
   description: "",
   season: "",
@@ -74,6 +78,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
 
   const [section, setSection] = useState("overview");
+  const unreadMessages = useUnreadMessages();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [summary, setSummary] = useState({});
@@ -581,7 +586,7 @@ export default function AdminDashboard() {
 
       <aside className={`admin-sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="admin-brand">
-          <span className="admin-brand-mark">T</span>
+          <img className="admin-brand-mark" src="/brand.png" alt="TAMAULA logo" width="42" height="42" />
 
           <div>
             <strong>TAMAULA</strong>
@@ -616,6 +621,9 @@ export default function AdminDashboard() {
               >
                 <Icon size={19} />
                 <span>{item.label}</span>
+                {item.id === "messages" && unreadMessages > 0 && (
+                  <b className="admin-unread">{unreadMessages}</b>
+                )}
                 <ChevronRight size={15} />
               </button>
             );
@@ -1092,6 +1100,11 @@ export default function AdminDashboard() {
                     />
                   </label>
 
+                  <CompetitionFormatFields
+                    form={competitionForm}
+                    setForm={setCompetitionForm}
+                  />
+
                   <label>
                     Registration fee (₦)
 
@@ -1156,36 +1169,10 @@ export default function AdminDashboard() {
                 </form>
               </div>
 
-              <div className="admin-section-heading">
-                <div>
-                  <h2>Competition directory</h2>
-                </div>
-              </div>
-
-              <div className="admin-list">
-                {competitions.map(item => (
-                  <div className="admin-list-row" key={item._id}>
-                    <div className="admin-list-icon">
-                      <Trophy />
-                    </div>
-
-                    <div className="admin-list-main">
-                      <b>{item.name}</b>
-                      <small>
-                        {item.season || "Season not specified"}
-                      </small>
-                    </div>
-
-                    <Status value={item.status} />
-                  </div>
-                ))}
-
-                {!competitions.length && (
-                  <div className="admin-empty">
-                    No published competitions available.
-                  </div>
-                )}
-              </div>
+              <CompetitionManager
+                apiBase="/admin/competition-tools"
+                theme="dark"
+              />
             </>
           )}
 
@@ -1204,6 +1191,25 @@ export default function AdminDashboard() {
           {/* ================================= */}
 
           {section === "pricing" && <SubscriptionPricing />}
+
+          {/* ================================= */}
+          {/* MESSAGES */}
+          {/* ================================= */}
+
+          {section === "messages" && (
+            <>
+              <div className="admin-section-heading">
+                <div>
+                  <p>
+                    Message LGA administrators, clubs and players, or send an
+                    announcement to a whole group.
+                  </p>
+                </div>
+              </div>
+
+              <Messages theme="dark" />
+            </>
+          )}
 
           {section === "matches" && (
             <>

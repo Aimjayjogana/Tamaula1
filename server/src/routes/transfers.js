@@ -52,7 +52,8 @@ async function requireActiveSubscription(req, res, next) {
     req.club = club;
     next();
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Transfers error:', error);
+    res.status(500).json({ message: 'Unable to complete this request. Please try again.' });
   }
 }
 
@@ -88,7 +89,8 @@ router.get('/', async (req, res) => {
 
     res.json(transfers);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Transfers error:', error);
+    res.status(500).json({ message: 'Unable to complete this request. Please try again.' });
   }
 });
 
@@ -185,7 +187,12 @@ router.post('/', async (req, res) => {
       transfer: populatedTransfer
     });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Transfer request error:', error);
+    res.status(error?.name === 'ValidationError' ? 400 : 500).json({
+      message: error?.name === 'ValidationError'
+        ? 'The transfer request is not valid.'
+        : 'Unable to complete this request. Please try again.'
+    });
   }
 });
 
@@ -296,7 +303,8 @@ router.patch('/:id/decision', async (req, res) => {
       transfer: populatedTransfer
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Transfers error:', error);
+    res.status(500).json({ message: 'Unable to complete this request. Please try again.' });
   }
 });
 

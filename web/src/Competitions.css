@@ -2,12 +2,12 @@
 .competitions-page,
 .competition-details-page {
   min-height: 70vh;
-  background: #f7f9f7;
-  color: #17251c;
+  background: #f5f7fb;
+  color: #151a27;
 }
 
 .competitions-hero {
-  background: linear-gradient(120deg, #063d27, #087344);
+  background: linear-gradient(120deg, #0b1738, #0c2d6f);
   color: white;
   padding: 75px max(6%, calc((100% - 1200px) / 2));
   display: flex;
@@ -26,14 +26,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #15945a;
+  color: #184091;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
 }
 
 .competitions-eyebrow {
-  color: #a8e9c4;
+  color: #9ed5f3;
 }
 
 .competitions-hero h1 {
@@ -45,7 +45,7 @@
 
 .competitions-hero-content > p {
   max-width: 570px;
-  color: #d2e8dc;
+  color: #d3dae7;
   line-height: 1.8;
   font-size: 15px;
 }
@@ -72,7 +72,7 @@
 }
 
 .competition-hero-stats span {
-  color: #c5dfd0;
+  color: #c4cde0;
   font-size: 12px;
 }
 
@@ -101,7 +101,7 @@
 
 .competitions-heading p,
 .competition-section-heading p {
-  color: #77837b;
+  color: #767b84;
   font-size: 14px;
   margin: 0;
 }
@@ -113,9 +113,9 @@
   width: min(320px, 100%);
   padding: 13px 15px;
   background: white;
-  border: 1px solid #e4eae5;
+  border: 1px solid #e0e5ee;
   border-radius: 10px;
-  color: #748078;
+  color: #737881;
 }
 
 .competition-search input {
@@ -123,7 +123,7 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #17251c;
+  color: #151a27;
   font: inherit;
 }
 
@@ -135,7 +135,7 @@
 
 .competition-card {
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 15px;
   overflow: hidden;
   transition: transform .2s, box-shadow .2s;
@@ -143,11 +143,11 @@
 
 .competition-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 14px 35px rgba(20, 55, 35, .09);
+  box-shadow: 0 14px 35px rgba(20,29,55, .09);
 }
 
 .competition-card-top {
-  background: #edf7f0;
+  background: #edf1f7;
   min-height: 115px;
   padding: 22px;
   display: flex;
@@ -161,7 +161,7 @@
   border-radius: 13px;
   display: grid;
   place-items: center;
-  background: #087344;
+  background: #0c2d6f;
   color: white;
 }
 
@@ -178,7 +178,7 @@
 
 .competition-status.completed {
   background: #edf0f1;
-  color: #68736c;
+  color: #676b74;
 }
 
 .competition-status.draft {
@@ -191,7 +191,7 @@
 }
 
 .competition-season {
-  color: #13804e;
+  color: #16387d;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -204,7 +204,7 @@
 }
 
 .competition-card-body > p {
-  color: #77837b;
+  color: #767b84;
   line-height: 1.7;
   font-size: 13px;
   min-height: 66px;
@@ -214,39 +214,39 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #758179;
+  color: #747982;
   font-size: 12px;
   margin: 18px 0;
 }
 
 .competition-view-link {
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid #e8edf5;
   padding-top: 17px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #087344;
+  color: #0c2d6f;
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
 }
 
 .competition-view-link:hover {
-  color: #064a2d;
+  color: #0d1b43;
 }
 
 .competition-message,
 .competition-empty {
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 14px;
   padding: 45px 20px;
   text-align: center;
-  color: #7a867e;
+  color: #797e87;
 }
 
 .competition-message h3 {
-  color: #17251c;
+  color: #151a27;
 }
 
 .competition-message.error {
@@ -257,8 +257,8 @@
   width: 30px;
   height: 30px;
   margin: 0 auto 12px;
-  border: 3px solid #dcebe0;
-  border-top-color: #087344;
+  border: 3px solid #dbe1ec;
+  border-top-color: #0c2d6f;
   border-radius: 50%;
   animation: competition-spin .8s linear infinite;
 }
@@ -273,7 +273,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #087344;
+  color: #0c2d6f;
   font-weight: 700;
   font-size: 13px;
   text-decoration: none;
@@ -281,7 +281,7 @@
 }
 
 .competition-details-hero {
-  background: linear-gradient(120deg, #063d27, #087344);
+  background: linear-gradient(120deg, #0b1738, #0c2d6f);
   color: white;
   border-radius: 17px;
   padding: 35px;
@@ -305,7 +305,7 @@
 }
 
 .competition-details-heading .section-kicker {
-  color: #a8e9c4;
+  color: #9ed5f3;
 }
 
 .competition-details-heading h1 {
@@ -314,7 +314,7 @@
 }
 
 .competition-details-heading > p {
-  color: #d2e8dc;
+  color: #d3dae7;
   line-height: 1.7;
   font-size: 14px;
 }
@@ -335,29 +335,29 @@
 
 .competition-stat-card {
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 12px;
   padding: 21px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #087344;
+  color: #0c2d6f;
 }
 
 .competition-stat-card strong {
-  color: #17251c;
+  color: #151a27;
   font-size: 27px;
 }
 
 .competition-stat-card span {
-  color: #78847c;
+  color: #777c85;
   font-size: 12px;
 }
 
 .competition-tabs {
   display: flex;
   gap: 5px;
-  border-bottom: 1px solid #e1e9e2;
+  border-bottom: 1px solid #dde3ed;
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -368,7 +368,7 @@
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: #77837b;
+  color: #767b84;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -376,8 +376,8 @@
 }
 
 .competition-tabs button.active {
-  color: #087344;
-  border-bottom-color: #087344;
+  color: #0c2d6f;
+  border-bottom-color: #0c2d6f;
 }
 
 .competition-tab-content {
@@ -392,7 +392,7 @@
 
 .competition-information-card {
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 13px;
   padding: 25px;
 }
@@ -403,7 +403,7 @@
 }
 
 .competition-information-card > p {
-  color: #77837b;
+  color: #767b84;
   font-size: 13px;
   line-height: 1.8;
 }
@@ -413,8 +413,8 @@
   align-items: center;
   gap: 13px;
   padding: 14px 0;
-  border-top: 1px solid #edf0ed;
-  color: #087344;
+  border-top: 1px solid #e8edf5;
+  color: #0c2d6f;
 }
 
 .competition-information-row div {
@@ -424,11 +424,11 @@
 }
 
 .competition-information-row small {
-  color: #88928b;
+  color: #878b93;
 }
 
 .competition-information-row strong {
-  color: #24352a;
+  color: #1f263a;
   font-size: 13px;
 }
 
@@ -436,13 +436,13 @@
   display: flex;
   justify-content: space-between;
   padding: 17px 0;
-  border-bottom: 1px solid #edf0ed;
-  color: #748078;
+  border-bottom: 1px solid #e8edf5;
+  color: #737881;
   font-size: 13px;
 }
 
 .competition-activity-row strong {
-  color: #087344;
+  color: #0c2d6f;
 }
 
 .competition-quick-links {
@@ -456,8 +456,8 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  background: #eaf5ed;
-  color: #087344;
+  background: #e9eef6;
+  color: #0c2d6f;
   border: 0;
   border-radius: 9px;
   padding: 13px 16px;
@@ -479,7 +479,7 @@
   gap: 14px;
   padding: 17px;
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 12px;
   min-width: 0;
 }
@@ -491,8 +491,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #edf7f0;
-  color: #087344;
+  background: #edf1f7;
+  color: #0c2d6f;
   overflow: hidden;
 }
 
@@ -511,7 +511,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #839087;
+  color: #828791;
   font-size: 11px;
   margin: 0;
 }
@@ -521,7 +521,7 @@
 .competition-table-wrapper {
   overflow-x: auto;
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 12px;
 }
 
@@ -533,17 +533,17 @@
 }
 
 .competition-table th {
-  background: #edf7f0;
-  color: #526258;
+  background: #edf1f7;
+  color: #515763;
   padding: 15px 10px;
   font-size: 11px;
 }
 
 .competition-table td {
   padding: 14px 10px;
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid #e8edf5;
   font-size: 12px;
-  color: #536158;
+  color: #525762;
 }
 
 .competition-table-club {
@@ -551,7 +551,7 @@
   align-items: center;
   gap: 9px;
   text-align: left;
-  color: #17251c !important;
+  color: #151a27 !important;
 }
 
 .competition-table-club img {
@@ -573,14 +573,14 @@
   gap: 17px;
   padding: 16px 20px;
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 12px;
 }
 
 .scorer-rank {
   width: 27px;
   font-weight: 800;
-  color: #829087;
+  color: #818691;
 }
 
 .scorer-avatar {
@@ -588,8 +588,8 @@
   height: 51px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #edf7f0;
-  color: #087344;
+  background: #edf1f7;
+  color: #0c2d6f;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -612,7 +612,7 @@
 }
 
 .scorer-player-info p {
-  color: #839087;
+  color: #828791;
   font-size: 12px;
   margin: 0;
 }
@@ -621,7 +621,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #087344;
+  color: #0c2d6f;
 }
 
 .scorer-goals strong {
@@ -642,7 +642,7 @@
 
 .competition-match-card {
   background: white;
-  border: 1px solid #e8eee9;
+  border: 1px solid #e5e9f1;
   border-radius: 13px;
   padding: 20px;
 }
@@ -654,7 +654,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  color: #849087;
+  color: #838891;
   font-size: 11px;
 }
 
@@ -665,7 +665,7 @@
 }
 
 .match-status.completed {
-  color: #64736a;
+  color: #626874;
 }
 
 .match-status.live {
@@ -685,11 +685,11 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  color: #087344;
+  color: #0c2d6f;
 }
 
 .match-team strong {
-  color: #24352a;
+  color: #1f263a;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -711,18 +711,18 @@
   align-items: center;
   gap: 10px;
   font-size: 25px;
-  color: #17251c;
+  color: #151a27;
 }
 
 .match-vs {
   font-size: 14px;
   font-weight: 800;
-  color: #87928a;
+  color: #868a93;
 }
 
 .competition-match-footer {
   justify-content: center;
-  border-top: 1px solid #edf0ed;
+  border-top: 1px solid #e8edf5;
   padding-top: 14px;
 }
 
@@ -845,3 +845,12 @@
     font-size: 10px;
   }
 }
+
+.competition-format-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.competition-format-tabs button{border:1px solid #d4dbe8;background:#fff;color:#333d52;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.competition-format-tabs button span{display:inline-block;margin-left:6px;background:#e6ecf5;border-radius:99px;padding:1px 8px;font-size:11px}
+.competition-format-tabs button.active{background:#1e3461;color:#fff;border-color:#1e3461}
+.competition-format-tabs button.active span{background:rgba(255,255,255,.2)}
+.competition-format-badge{margin-left:auto;margin-right:8px;background:#e6ecf5;color:#1e3461;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.competition-group-title{margin:22px 0 10px;font-size:17px;color:#1e3461}
+.match-pens{display:block;font-size:11px;font-weight:700;color:#5a606c;text-align:center;margin-top:3px}
