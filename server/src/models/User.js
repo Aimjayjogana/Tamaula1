@@ -48,7 +48,14 @@ const schema = new mongoose.Schema(
       default: null
     },
 
-    phone: String
+    phone: String,
+
+    // Password reset (the token itself is never stored, only its hash).
+    passwordResetTokenHash: { type: String, default: null, select: false },
+    passwordResetExpires: { type: Date, default: null, select: false },
+
+    // Sessions issued before this moment are no longer valid.
+    passwordChangedAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

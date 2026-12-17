@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { api } from './api';
+import SponsorBanner from './SponsorBanner';
 import './Competitions.css';
 
 function formatDate(date) {
@@ -141,6 +142,8 @@ function Competitions() {
             />
           </div>
         </div>
+
+        <SponsorBanner padded={false} className="competition-sponsor" />
 
         <div className="competition-format-tabs" role="tablist">
           {FORMAT_FILTERS.map(item => (

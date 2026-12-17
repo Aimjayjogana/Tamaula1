@@ -1792,3 +1792,50 @@ textarea {
 }
 
 img.brand-mark{border:0;border-radius:50%;object-fit:contain;display:block;background:transparent}
+
+/* ---------- Club badge (logo + name, used everywhere a club appears) ---------- */
+.cb { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; vertical-align: middle; }
+.cb-reverse { flex-direction: row-reverse; text-align: right; }
+.cb-stacked { flex-direction: column; text-align: center; gap: 6px; }
+.cb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.cb-stacked .cb-name { white-space: normal; }
+.cb-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; color: #fff; font-weight: 800; line-height: 1; box-shadow: 0 0 0 1px rgba(120, 135, 170, .35); }
+.cb-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+
+/* ---------- Club select (drop-down with logos) ---------- */
+.cs { position: relative; width: 100%; }
+.cs-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font: inherit; font-size: 14px; padding: 9px 12px; min-height: 44px; border-radius: 8px; cursor: pointer; background: var(--cm-bg, var(--ad-panel-2, #fbfcfa)); color: var(--cm-text, var(--ad-text, #14213d)); border: 1px solid var(--cm-border, var(--ad-border, #d5dfd3)); }
+.cs-trigger:focus-visible { outline: 2px solid #f0a53a; outline-offset: 1px; }
+.cs-placeholder { opacity: .65; }
+.cs-required { position: absolute; inset: auto 0 0 0; height: 1px; opacity: 0; pointer-events: none; }
+.cs-menu { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 6px); background: var(--cm-panel, var(--ad-panel, #fff)); color: var(--cm-text, var(--ad-text, #14213d)); border: 1px solid var(--cm-border, var(--ad-border, #d5dfd3)); border-radius: 10px; box-shadow: 0 18px 40px rgba(5, 12, 35, .35); overflow: hidden; }
+.cs-search { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--cm-border, var(--ad-border, #d5dfd3)); }
+.cs-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: inherit; font: inherit; font-size: 14px; }
+.cs-list { max-height: 260px; overflow-y: auto; }
+.cs-option { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cs-option small { margin-left: auto; opacity: .6; }
+.cs-option.active { background: rgba(240, 165, 58, .16); }
+.cs-option:disabled { opacity: .4; cursor: not-allowed; }
+.cs-empty { padding: 16px; text-align: center; opacity: .6; font-size: 13px; }
+
+/* ---------- Shareable result + match sheet buttons ---------- */
+.rc-btn { display:inline-flex; align-items:center; gap:7px; background:transparent; color:inherit; border:1px solid currentColor; border-radius:8px; padding:8px 12px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; opacity:.92; }
+.rc-btn:hover { opacity:1; background:rgba(240,165,58,.14); }
+.rc-overlay { position:fixed; inset:0; z-index:200; background:rgba(4,9,28,.8); display:grid; place-items:center; padding:16px; overflow-y:auto; }
+.rc-dialog { width:min(94vw,460px); background:#0d1b45; color:#fff; border-radius:16px; padding:16px; display:grid; gap:12px; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+.rc-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.rc-head h3 { margin:0; font-size:16px; }
+.rc-close { background:transparent; border:0; color:#fff; cursor:pointer; padding:6px; border-radius:8px; }
+.rc-close:hover { background:rgba(255,255,255,.12); }
+.rc-preview { width:100%; aspect-ratio:1080/1350; background:#08153a; border-radius:10px; overflow:hidden; display:grid; place-items:center; }
+.rc-preview img { width:100%; height:100%; display:block; }
+.rc-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.rc-primary, .rc-secondary { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; padding:13px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; border:0; }
+.rc-primary { background:#f0a53a; color:#0a1533; }
+.rc-secondary { background:rgba(255,255,255,.12); color:#fff; }
+.rc-primary:disabled, .rc-secondary:disabled { opacity:.55; cursor:not-allowed; }
+.rc-note { font-size:12px; color:#9fb3dc; text-align:center; margin:0; }
+.rc-error { display:flex; gap:8px; align-items:center; color:#ffb4a9; font-size:13px; }
+.rc-spin { animation:rcspin 1s linear infinite; }
+@keyframes rcspin { to { transform:rotate(360deg); } }
+.cs-trigger:disabled { opacity: .55; cursor: not-allowed; }

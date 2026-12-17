@@ -10,6 +10,7 @@ import Match from '../models/Match.js';
 
 import { calculateStandings } from '../utils/standings.js';
 import { getSubscriptionPricing } from '../utils/settings.js';
+import { publicDiscipline } from '../utils/discipline.js';
 
 const r = Router();
 
@@ -334,9 +335,29 @@ r.get('/competitions/:slug/matches', async (req, res, next) => {
       .populate('homeClub', 'name logo')
       .populate('awayClub', 'name logo')
       .populate('competition', 'name slug')
+      .populate('events.player', 'fullName jerseyNumber')
       .sort({ kickoff: 1 });
 
     res.json(matches);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// DISCIPLINE: CARDS AND CURRENT SUSPENSIONS
+// GET /api/public/competitions/:slug/discipline
+// ============================================
+
+r.get('/competitions/:slug/discipline', async (req, res, next) => {
+  try {
+    const competition = await findPublicCompetition(req.params.slug);
+
+    if (!competition) {
+      return res.status(404).json({ message: 'Competition not found' });
+    }
+
+    res.json(await publicDiscipline(competition._id));
   } catch (error) {
     next(error);
   }
@@ -363,6 +384,7 @@ r.get('/matches', async (req, res, next) => {
       .populate('homeClub', 'name logo')
       .populate('awayClub', 'name logo')
       .populate('competition', 'name slug')
+      .populate('events.player', 'fullName jerseyNumber')
       .sort('kickoff')
       .limit(100);
 

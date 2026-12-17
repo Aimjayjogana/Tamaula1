@@ -10,6 +10,7 @@ import {
   MESSAGING_ROLES,
   BROADCAST_AUDIENCES,
   getContacts,
+  describeUsers,
   findAllowedRecipient,
   getBroadcastRecipients
 } from '../utils/messagingRules.js';
@@ -49,11 +50,7 @@ function validateContent(body) {
   return { text, subject };
 }
 
-function publicUser(user) {
-  return user
-    ? { id: user._id, name: user.name, role: user.role }
-    : { id: null, name: 'Deleted account', role: null };
-}
+const DELETED_ACCOUNT = { id: null, name: 'Deleted account', role: null, label: '', avatar: '' };
 
 // ---------------------------------------------------------
 // WHO CAN I MESSAGE?   GET /api/messages/contacts?q=
@@ -120,12 +117,12 @@ r.get('/conversations', async (req, res, next) => {
       { $limit: 100 }
     ]);
 
-    const users = await User.find({ _id: { $in: rows.map(row => row._id) } }).select('name role');
-    const byId = new Map(users.map(user => [String(user._id), user]));
+    const users = await User.find({ _id: { $in: rows.map(row => row._id) } }).select('name role lga');
+    const byId = new Map((await describeUsers(users)).map(user => [String(user.id), user]));
 
     res.json({
       conversations: rows.map(row => ({
-        user: publicUser(byId.get(String(row._id))),
+        user: byId.get(String(row._id)) || DELETED_ACCOUNT,
         unread: row.unread,
         lastMessage: {
           id: row.lastMessage._id,
@@ -152,7 +149,8 @@ r.get('/thread/:userId', async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid conversation.' });
     }
 
-    const other = await User.findById(req.params.userId).select('name role');
+    const otherUser = await User.findById(req.params.userId).select('name role lga');
+    const other = otherUser ? (await describeUsers([otherUser]))[0] : null;
 
     const messages = await Message.find({
       $or: [
@@ -171,7 +169,7 @@ r.get('/thread/:userId', async (req, res, next) => {
     );
 
     res.json({
-      user: publicUser(other),
+      user: other || DELETED_ACCOUNT,
       messages: messages.reverse().map(message => ({
         id: message._id,
         subject: message.subject,

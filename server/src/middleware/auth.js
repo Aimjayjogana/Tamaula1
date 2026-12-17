@@ -38,6 +38,14 @@ export async function protect(req, res, next) {
       return res.status(403).json({ message: 'This account has been disabled.' });
     }
 
+    // A password change (for example after a reset) signs out every older session.
+    if (
+      user.passwordChangedAt &&
+      Number(payload.iat) < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      return res.status(401).json({ message: 'Your password was changed. Please sign in again.' });
+    }
+
     req.user = user;
     next();
   } catch (error) {

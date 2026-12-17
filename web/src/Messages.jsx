@@ -11,6 +11,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { api } from './api';
+import { Avatar } from './ClubBadge';
 
 /* =====================================================
    MESSAGES
@@ -81,6 +82,9 @@ const css = `
 .msg-list { overflow-y:auto; flex:1; }
 .msg-row { width:100%; text-align:left; background:transparent; border:0; border-bottom:1px solid var(--m-border); padding:13px 14px; cursor:pointer; color:inherit; font:inherit; display:grid; gap:3px; }
 .msg-row:hover, .msg-row.active { background:var(--m-bg); }
+.msg-row-inner { display:flex; gap:12px; align-items:center; }
+.msg-row-text { display:grid; gap:3px; min-width:0; flex:1; }
+.msg-contact { display:flex !important; align-items:center; gap:12px; }
 .msg-row-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .msg-row b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .msg-row small { color:var(--m-muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -329,17 +333,26 @@ export default function Messages({ theme = 'dark' }) {
               className={`msg-row ${activeId === item.user.id ? 'active' : ''}`}
               onClick={() => open(item.user)}
             >
-              <div className="msg-row-top">
-                <b>{item.user.name}</b>
-                {item.unread > 0 && <span className="msg-dot">{item.unread}</span>}
+              <div className="msg-row-inner">
+                <Avatar src={item.user.avatar} name={item.user.name} size={42} alt="" />
+
+                <div className="msg-row-text">
+                  <div className="msg-row-top">
+                    <b>{item.user.name}</b>
+                    {item.unread > 0 && <span className="msg-dot">{item.unread}</span>}
+                  </div>
+                  <span className="msg-role">
+                    {ROLE_LABELS[item.user.role] || 'Account'}
+                    {item.user.role === 'player' && item.user.label ? ` - ${item.user.label}` : ''}
+                  </span>
+                  <small>
+                    {item.lastMessage.fromMe ? 'You: ' : ''}
+                    {item.lastMessage.subject ? `${item.lastMessage.subject} - ` : ''}
+                    {item.lastMessage.body}
+                  </small>
+                  <small>{timeLabel(item.lastMessage.createdAt)}</small>
+                </div>
               </div>
-              <span className="msg-role">{ROLE_LABELS[item.user.role] || 'Account'}</span>
-              <small>
-                {item.lastMessage.fromMe ? 'You: ' : ''}
-                {item.lastMessage.subject ? `${item.lastMessage.subject} - ` : ''}
-                {item.lastMessage.body}
-              </small>
-              <small>{timeLabel(item.lastMessage.createdAt)}</small>
             </button>
           ))}
         </div>
@@ -380,9 +393,13 @@ export default function Messages({ theme = 'dark' }) {
 
             {contacts.map(contact => (
               <button type="button" key={contact.id} className="msg-contact" onClick={() => open(contact)}>
-                <b>{contact.name}</b>
-                <span className="msg-role">
-                  {ROLE_LABELS[contact.role]} {contact.label ? `- ${contact.label}` : ''}
+                <Avatar src={contact.avatar} name={contact.name} size={40} alt="" />
+                <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+                  <b>{contact.name}</b>
+                  <span className="msg-role">
+                    {ROLE_LABELS[contact.role]} {contact.label && contact.role !== 'club' ? `- ${contact.label}` : ''}
+                    {contact.subtitle ? ` - ${contact.subtitle}` : ''}
+                  </span>
                 </span>
               </button>
             ))}
@@ -434,10 +451,12 @@ export default function Messages({ theme = 'dark' }) {
               <button type="button" className="msg-btn ghost msg-back" onClick={() => setActiveUser(null)}>
                 <ArrowLeft size={14} />
               </button>
+              <Avatar src={activeUser.avatar} name={activeUser.name} size={42} alt="" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h4>{activeUser.name}</h4>
                 <span className="msg-role">
-                  {ROLE_LABELS[activeUser.role]} {activeUser.label ? `- ${activeUser.label}` : ''}
+                  {ROLE_LABELS[activeUser.role]} {activeUser.label && activeUser.role !== 'club' ? `- ${activeUser.label}` : ''}
+                  {activeUser.subtitle ? ` - ${activeUser.subtitle}` : ''}
                 </span>
               </div>
               {thread.length > 0 && (

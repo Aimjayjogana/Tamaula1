@@ -17,12 +17,16 @@ import {
   ArrowLeftRight,
   MapPin,
   AlertCircle
-  , MessageSquare
+  , MessageSquare,
+  ShieldAlert
 } from 'lucide-react';
 
 import { api, downloadFile, goToPayment } from './api';
 import SubscriptionGate from './SubscriptionGate';
 import Messages, { useUnreadMessages } from './Messages';
+import ClubBadge from './ClubBadge';
+import { ShareResultButton } from './ResultCard';
+import MatchSheetButton from './MatchSheetButton';
 import { formatNaira } from './SubscriptionPricing';
 import './ClubDashboard.css';
 
@@ -252,6 +256,8 @@ export default function ClubDashboard() {
   const [matches, setMatches] = useState([]);
   const [transfers, setTransfers] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [suspensions, setSuspensions] = useState([]);
+  const [blockedForMatch, setBlockedForMatch] = useState([]);
   const [gate, setGate] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -279,11 +285,13 @@ export default function ClubDashboard() {
         api('/club/matches'),
         api('/transfers'),
         api('/club/profile'),
-        api('/payments/competition/history').catch(() => ({ payments: [] }))
+        api('/payments/competition/history').catch(() => ({ payments: [] })),
+        api('/club/suspensions').catch(() => ({ suspensions: [] }))
       ]);
 
       setGate(null);
       setPayments(results[5]?.payments || []);
+      setSuspensions(results[6]?.suspensions || []);
 
       setPlayers(Array.isArray(results[0]) ? results[0] : []);
       setCompetitions(results[1]?.competitions || []);
@@ -395,11 +403,23 @@ export default function ClubDashboard() {
     }
   }
 
+  const suspensionOf = playerId =>
+    suspensions.find(item => String(item.playerId) === String(playerId));
+
+  const blockedReason = playerId =>
+    blockedForMatch.find(item => String(item.playerId) === String(playerId))?.reason;
+
   function openLineup(match) {
     setLineupMatch(match);
     setSelectedPlayers([]);
+    setBlockedForMatch([]);
     setError('');
     setNotice('');
+
+    // Who is suspended for THIS match (cannot be picked).
+    api(`/club/matches/${match._id}/suspended`)
+      .then(data => setBlockedForMatch(data.suspended || []))
+      .catch(() => setBlockedForMatch([]));
   }
 
   function toggleLineupPlayer(playerId) {
@@ -485,6 +505,38 @@ export default function ClubDashboard() {
   function renderOverview() {
     return (
       <>
+        {suspensions.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              gap: 12,
+              alignItems: 'flex-start',
+              background: '#fdecea',
+              border: '1px solid #f3b6af',
+              color: '#7a1b13',
+              borderRadius: 12,
+              padding: '14px 16px',
+              marginBottom: 18
+            }}
+          >
+            <ShieldAlert size={22} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div>
+              <strong>
+                {suspensions.length} suspended player{suspensions.length === 1 ? '' : 's'}
+              </strong>
+              <div style={{ fontSize: 13, marginTop: 4, lineHeight: 1.6 }}>
+                {suspensions.map(item => (
+                  <div key={item.playerId}>
+                    {item.name} - {item.bans[0]?.reason}, {item.bans.reduce((n, b) => n + b.remaining, 0)} match(es) to
+                    serve ({item.competition?.name})
+                  </div>
+                ))}
+                They cannot be selected in a lineup until the ban is served.
+              </div>
+            </div>
+          </div>
+        )}
+
         <div style={styles.stats}>
           {[
             [Users, approvedPlayers.length, 'APPROVED PLAYERS'],
@@ -565,7 +617,11 @@ export default function ClubDashboard() {
                 <div style={styles.card} key={match._id}>
                   <Status value={match.status} />
                   <h3 style={{ margin: '13px 0 7px', fontSize: '15px' }}>
-                    {match.homeClub?.name} vs {match.awayClub?.name}
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <ClubBadge club={match.homeClub} size={28} />
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#8a96b0' }}>VS</span>
+                      <ClubBadge club={match.awayClub} size={28} />
+                    </div>
                   </h3>
                   <p style={styles.muted}>
                     {match.competition?.name || 'Competition'}
@@ -613,7 +669,7 @@ export default function ClubDashboard() {
                         </strong>
                       </td>
                       <td style={styles.td}>
-                        {transfer.fromClub?.name || 'Free agent'}
+                        <ClubBadge club={transfer.fromClub} size={24} fallback="Free agent" />
                       </td>
                       <td style={styles.td}>
                         <button
@@ -687,6 +743,24 @@ export default function ClubDashboard() {
                           <div style={styles.muted}>
                             {player.user?.email || ''}
                           </div>
+
+                          {suspensionOf(player._id) && (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                marginTop: 4,
+                                background: '#fdecea',
+                                color: '#b42318',
+                                border: '1px solid #f3b6af',
+                                borderRadius: 99,
+                                padding: '2px 9px',
+                                fontSize: 11,
+                                fontWeight: 800
+                              }}
+                            >
+                              SUSPENDED - {suspensionOf(player._id).bans.reduce((n, b) => n + b.remaining, 0)} match(es)
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -893,7 +967,11 @@ export default function ClubDashboard() {
                 <Status value={match.status} />
 
                 <h3 style={{ margin: '14px 0 8px', fontSize: '15px' }}>
-                  {match.homeClub?.name} vs {match.awayClub?.name}
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <ClubBadge club={match.homeClub} size={28} />
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#8a96b0' }}>VS</span>
+                      <ClubBadge club={match.awayClub} size={28} />
+                    </div>
                 </h3>
 
                 <p style={styles.muted}>
@@ -922,18 +1000,25 @@ export default function ClubDashboard() {
                   </h2>
                 )}
 
-                <button
-                  style={{
-                    ...styles.button,
-                    ...styles.primary,
-                    marginTop: '10px'
-                  }}
-                  onClick={() => openLineup(match)}
-                  disabled={match.status === 'completed'}
-                >
-                  <ClipboardList size={15} />
-                  Submit lineup
-                </button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+                  <button
+                    style={{
+                      ...styles.button,
+                      ...styles.primary
+                    }}
+                    onClick={() => openLineup(match)}
+                    disabled={match.status === 'completed'}
+                  >
+                    <ClipboardList size={15} />
+                    Submit lineup
+                  </button>
+
+                  <MatchSheetButton matchId={match._id} style={{ color: '#1c3b81' }} />
+
+                  {(match.status === 'completed' || match.status === 'live') && (
+                    <ShareResultButton match={match} style={{ color: '#1c3b81' }} />
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -983,11 +1068,11 @@ export default function ClubDashboard() {
                   </td>
 
                   <td style={styles.td}>
-                    {transfer.fromClub?.name || 'Free agent'}
+                    <ClubBadge club={transfer.fromClub} size={24} fallback="Free agent" />
                   </td>
 
                   <td style={styles.td}>
-                    {transfer.toClub?.name || 'Not specified'}
+                    <ClubBadge club={transfer.toClub} size={24} fallback="Not specified" />
                   </td>
 
                   <td style={styles.td}>
@@ -1267,8 +1352,9 @@ export default function ClubDashboard() {
               </div>
 
               <p style={styles.muted}>
-                {lineupMatch.homeClub?.name} vs{' '}
-                {lineupMatch.awayClub?.name}
+                <ClubBadge club={lineupMatch.homeClub} size={22} />{' '}
+                <span style={{ fontWeight: 800 }}>vs</span>{' '}
+                <ClubBadge club={lineupMatch.awayClub} size={22} />
               </p>
 
               <form onSubmit={submitLineup}>
@@ -1288,19 +1374,25 @@ export default function ClubDashboard() {
                     >
                       <input
                         type="checkbox"
+                        disabled={Boolean(blockedReason(player._id))}
                         checked={selectedPlayers.includes(player._id)}
                         onChange={() =>
                           toggleLineupPlayer(player._id)
                         }
                       />
 
-                      <span>
+                      <span style={blockedReason(player._id) ? { opacity: 0.6 } : undefined}>
                         <strong>{player.fullName}</strong>
                         <small>
                           {player.position || 'Position not set'}
                           {' · Jersey '}
                           {player.jerseyNumber || '—'}
                         </small>
+                        {blockedReason(player._id) && (
+                          <small style={{ color: '#b42318', fontWeight: 800 }}>
+                            SUSPENDED: {blockedReason(player._id)}. Cannot play in this match.
+                          </small>
+                        )}
                       </span>
                     </label>
                   ))

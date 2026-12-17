@@ -15,6 +15,9 @@ import PlayerDashboard from './PlayerDashboard';
 import LgaAdminDashboard from './pages/LgaAdminDashboard';
 import PaymentCallback from './PaymentCallback';
 import Contact, { CONTACT_EMAIL } from './Contact';
+import ClubBadge, { ClubSelect } from './ClubBadge';
+import SponsorBanner from './SponsorBanner';
+import { ShareResultButton } from './ResultCard';
 import { formatNaira, periodLabel } from './SubscriptionPricing';
 
 // Competition components
@@ -413,6 +416,8 @@ function Home() {
         </div>
       </section>
 
+      <SponsorBanner />
+
       <section className="section wrap">
         <div className="section-heading">
           <div>
@@ -497,6 +502,10 @@ function Home() {
                         })
                       : 'Time TBA'}
                   </span>
+
+                  {(match.status === 'completed' || match.status === 'live') && (
+                    <ShareResultButton match={match} label="Share" style={{ marginLeft: 'auto', color: '#1c3b81' }} />
+                  )}
                 </div>
               </article>
             ))}
@@ -898,8 +907,7 @@ function DataPage({ title, description, path, kind }) {
                         <div className="player-details">
                           {clubName && (
                             <span>
-                              <Shield size={14} />
-                              {clubName}
+                              <ClubBadge club={item.club || { name: clubName }} size={22} />
                             </span>
                           )}
 
@@ -1119,6 +1127,10 @@ function Login({ role }) {
         <button className="btn btn-primary full">
           Sign in <ArrowUpRight size={16} />
         </button>
+
+        <p className="auth-switch" style={{ marginTop: 14 }}>
+          <Link to="/forgot-password">Forgot your password?</Link>
+        </p>
       </form>
 
       <p className="auth-switch">
@@ -1141,6 +1153,153 @@ function Login({ role }) {
 /* =====================================================
    LOGIN SELECTOR
 ===================================================== */
+
+
+/* =====================================================
+   FORGOT / RESET PASSWORD
+===================================================== */
+
+function ForgotPassword() {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+
+    try {
+      const data = await api('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+
+      setSent(data.message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      title="Forgot your password?"
+      subtitle="Enter the email you registered with and we will send you a link to choose a new one."
+    >
+      {sent ? (
+        <div className="success">
+          <strong>Check your email.</strong>
+          <p style={{ margin: '6px 0 0' }}>{sent}</p>
+          <p style={{ margin: '6px 0 0', fontSize: 13 }}>
+            Nothing arrived? Look in your spam folder, or write to{' '}
+            <a href="mailto:tamaulateam@gmail.com">tamaulateam@gmail.com</a>.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <Field label="Email address" type="email" value={email} onChange={setEmail} />
+
+          {error && <div className="error">{error}</div>}
+
+          <button className="btn btn-primary full" disabled={busy}>
+            {busy ? 'Sending...' : 'Send reset link'} <ArrowUpRight size={16} />
+          </button>
+        </form>
+      )}
+
+      <p className="auth-switch">
+        Remembered it? <Link to="/login">Back to sign in</Link>
+      </p>
+    </AuthShell>
+  );
+}
+
+function ResetPassword() {
+  const nav = useNavigate();
+  const token = new URLSearchParams(useLocation().search).get('token') || '';
+
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const tooShort = password.length > 0 && password.length < 8;
+  const mismatch = confirm.length > 0 && confirm !== password;
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+
+    if (password.length < 8) return setError('Password must contain at least 8 characters.');
+    if (password !== confirm) return setError('The two passwords do not match.');
+
+    setBusy(true);
+
+    try {
+      const data = await api('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, password })
+      });
+
+      // Any old session on this device is no longer valid.
+      localStorage.removeItem('tamaula_token');
+      localStorage.removeItem('tamaula_user');
+      window.dispatchEvent(new Event('tamaula-auth-change'));
+
+      setDone(data.message);
+      setTimeout(() => nav('/login'), 2500);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    return (
+      <AuthShell title="Reset link not valid" subtitle="This link is incomplete or has already been used.">
+        <Link className="btn btn-primary full" to="/forgot-password">
+          Request a new link
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell title="Choose a new password" subtitle="Use at least 8 characters. You will be signed out everywhere else.">
+      {done ? (
+        <div className="success">
+          <strong>{done}</strong>
+          <p style={{ margin: '6px 0 0', fontSize: 13 }}>Taking you to sign in...</p>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <Field label="New password" type={show ? 'text' : 'password'} value={password} onChange={setPassword} />
+          {tooShort && <small style={{ color: '#b42318' }}>At least 8 characters needed.</small>}
+
+          <Field label="Confirm new password" type={show ? 'text' : 'password'} value={confirm} onChange={setConfirm} />
+          {mismatch && <small style={{ color: '#b42318' }}>The passwords do not match yet.</small>}
+
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, margin: '10px 0' }}>
+            <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} style={{ width: 'auto' }} />
+            Show passwords
+          </label>
+
+          {error && <div className="error">{error}</div>}
+
+          <button className="btn btn-primary full" disabled={busy}>
+            {busy ? 'Saving...' : 'Save new password'} <ArrowUpRight size={16} />
+          </button>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
 
 function LoginSelector() {
   return (
@@ -1484,28 +1643,22 @@ function Register() {
 
             <label className="field">
               <span>Select your club</span>
-              <select
-                value={form.club || ''}
-                onChange={e => updateField('club', e.target.value)}
+              <ClubSelect
                 required
+                clubs={availableClubs}
+                value={form.club || ''}
                 disabled={!form.lga || clubsLoading}
-              >
-                <option value="">
-                  {!form.lga
+                placeholder={
+                  !form.lga
                     ? 'Select your LGA first'
                     : clubsLoading
                       ? 'Loading clubs...'
                       : availableClubs.length
                         ? 'Choose your club'
-                        : 'No approved clubs found in this LGA'}
-                </option>
-
-                {availableClubs.map(club => (
-                  <option key={club._id} value={club._id}>
-                    {club.name}
-                  </option>
-                ))}
-              </select>
+                        : 'No approved clubs found in this LGA'
+                }
+                onChange={id => updateField('club', id)}
+              />
 
               {clubsError && <small className="error">{clubsError}</small>}
 
@@ -1770,6 +1923,10 @@ export default function App() {
           path="/login/admin"
           element={<Login role="admin" />}
         />
+
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route
           path="/login/lga"

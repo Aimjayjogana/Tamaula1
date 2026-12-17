@@ -289,6 +289,7 @@ r.get("/matches", async (req, res) => {
       .populate("competition", "name season scope lga")
       .populate("homeClub", "name logo lga")
       .populate("awayClub", "name logo lga")
+      .populate("events.player", "fullName jerseyNumber")
       .sort({ kickoff: 1 });
 
     return res.json({ matches });

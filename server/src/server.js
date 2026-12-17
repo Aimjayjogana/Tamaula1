@@ -23,6 +23,9 @@ import matchRoutes from './routes/matches.js';
 import transferRoutes from './routes/transfers.js';
 import paymentRoutes from './routes/payments.js';
 import messageRoutes from './routes/messages.js';
+import documentRoutes from './routes/documents.js';
+import manualPaymentRoutes from './routes/manualPayments.js';
+import { adminSponsorsRouter, publicSponsorsRouter } from './routes/sponsors.js';
 import { createCompetitionToolsRouter } from './routes/competitionTools.js';
 import { protect, allow } from './middleware/auth.js';
 import { sanitizeInput } from './middleware/security.js';
@@ -158,6 +161,12 @@ app.use('/api/lga-admin/competition-tools', protect, allow('lga_admin'), createC
 app.use('/api/auth', authRoutes);
 
 app.use('/api/messages', messageRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/admin/subscriptions', manualPaymentRoutes);
+
+// Sponsors: Super Admin management + public display/tracking (mounted before the broader /api/admin and /api/public routers)
+app.use('/api/admin/sponsors', adminSponsorsRouter);
+app.use('/api/public/sponsors', publicSponsorsRouter);
 
 app.use('/api/public', publicRoutes);
 

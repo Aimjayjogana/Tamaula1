@@ -27,6 +27,21 @@ const raw = multer({
   }
 });
 
+// Same rules, but allows a few images in one request (for example sponsor banner + logo).
+const rawMulti = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, callback) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      return callback(clientError('Only JPG, PNG and WEBP images are allowed.'));
+    }
+
+    callback(null, true);
+  },
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 3, fields: 40, fieldSize: 10 * 1024 }
+});
+
 // The browser-reported type can be faked, so check the real file header.
 function looksLikeImage(buffer) {
   if (!buffer || buffer.length < 12) return false;
@@ -62,7 +77,15 @@ function handleUpload(middleware) {
 }
 
 function verifyImage(req, res, next) {
-  if (req.file && !looksLikeImage(req.file.buffer)) {
+  const files = [];
+
+  if (req.file) files.push(req.file);
+
+  if (req.files && !Array.isArray(req.files)) {
+    Object.values(req.files).forEach(list => files.push(...list));
+  }
+
+  if (files.some(file => !looksLikeImage(file.buffer))) {
     return res.status(400).json({ message: 'The uploaded file is not a valid image.' });
   }
 
@@ -71,7 +94,10 @@ function verifyImage(req, res, next) {
 
 const upload = {
   // Same usage as before: upload.single('image')
-  single: field => [handleUpload(raw.single(field)), verifyImage]
+  single: field => [handleUpload(raw.single(field)), verifyImage],
+
+  // upload.fields([{ name: 'banner', maxCount: 1 }, { name: 'logo', maxCount: 1 }])
+  fields: definitions => [handleUpload(rawMulti.fields(definitions)), verifyImage]
 };
 
 export default upload;

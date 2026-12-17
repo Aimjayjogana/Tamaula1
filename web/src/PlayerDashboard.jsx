@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { api } from './api';
 import Messages, { useUnreadMessages } from './Messages';
+import ClubBadge, { ClubSelect } from './ClubBadge';
 import './PlayerDashboard.css';
 
 function calculateAge(dateOfBirth) {
@@ -198,7 +199,6 @@ export default function PlayerDashboard() {
     );
   }
 
-  const clubName = player.club?.name || 'No club assigned';
   const age = calculateAge(player.dateOfBirth);
   const profileImage = player.profilePicture;
 
@@ -236,8 +236,7 @@ export default function PlayerDashboard() {
                 {player.jerseyNumber ? ` · Jersey #${player.jerseyNumber}` : ''}
               </p>
               <div className="pd-club-line">
-                <Shield size={15} />
-                {clubName}
+                <ClubBadge club={player.club} size={26} fallback="No club assigned" />
                 {player.club?.lga ? ` · ${player.club.lga}` : ''}
               </div>
             </div>
@@ -277,7 +276,7 @@ export default function PlayerDashboard() {
               <div><span>Gender</span><strong>{player.gender || '—'}</strong></div>
               <div><span>Position</span><strong>{player.position || 'Not set'}</strong></div>
               <div><span>Jersey number</span><strong>{player.jerseyNumber ? `#${player.jerseyNumber}` : '—'}</strong></div>
-              <div><span>Current club</span><strong>{clubName}</strong></div>
+              <div><span>Current club</span><strong><ClubBadge club={player.club} size={24} fallback="No club assigned" /></strong></div>
             </div>
 
             <p className="pd-profile-note">
@@ -301,18 +300,13 @@ export default function PlayerDashboard() {
             <form onSubmit={submitTransfer} className="pd-transfer-form">
               <label>
                 Destination club
-                <select
-                  value={destinationClub}
-                  onChange={event => setDestinationClub(event.target.value)}
+                <ClubSelect
                   required
-                >
-                  <option value="">Choose an approved club</option>
-                  {availableClubs.map(club => (
-                    <option value={club._id} key={club._id}>
-                      {club.name}{club.lga ? ` — ${club.lga}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  clubs={availableClubs}
+                  value={destinationClub}
+                  placeholder="Choose an approved club"
+                  onChange={setDestinationClub}
+                />
               </label>
 
               <label>
@@ -361,9 +355,9 @@ export default function PlayerDashboard() {
                 return (
                   <article className="pd-transfer-row" key={transfer._id || index}>
                     <div className="pd-transfer-route">
-                      <strong>{transfer.fromClub?.name || 'Current club'}</strong>
+                      <strong><ClubBadge club={transfer.fromClub} size={24} fallback="Current club" /></strong>
                       <ArrowUpRight size={16} />
-                      <strong>{transfer.toClub?.name || 'Destination club'}</strong>
+                      <strong><ClubBadge club={transfer.toClub} size={24} fallback="Destination club" /></strong>
                     </div>
 
                     <div className="pd-transfer-meta">

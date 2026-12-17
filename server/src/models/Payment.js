@@ -35,7 +35,7 @@ const schema = new mongoose.Schema(
 
     provider: {
       type: String,
-      enum: ["paystack"],
+      enum: ["paystack", "manual"],
       default: "paystack",
     },
 
@@ -60,7 +60,7 @@ const schema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "success", "failed"],
+      enum: ["pending", "success", "failed", "reversed"],
       default: "pending",
       index: true,
     },
@@ -71,6 +71,25 @@ const schema = new mongoose.Schema(
     // Subscription fields.
     subscriptionStartDate: Date,
     subscriptionExpiryDate: Date,
+
+    // Manual payments: recorded by the Super Admin (cash, transfer, POS, free).
+    manualMethod: {
+      type: String,
+      enum: ["cash", "bank_transfer", "pos", "complimentary", "other"],
+      default: undefined,
+    },
+    note: { type: String, trim: true, maxlength: 300, default: "" },
+    recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: undefined },
+    recordedByName: { type: String, default: undefined },
+
+    // What the club looked like BEFORE a manual payment, so it can be undone exactly.
+    previousStatus: { type: String, default: undefined },
+    previousStartDate: { type: Date, default: undefined },
+    previousExpiryDate: { type: Date, default: undefined },
+
+    reversedAt: Date,
+    reversedByName: String,
+    reversalReason: { type: String, maxlength: 300 },
 
     // Length of the paid period, locked in when the payment is created
     // (the Super Admin can change the duration for FUTURE payments).

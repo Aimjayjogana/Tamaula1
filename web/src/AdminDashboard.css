@@ -1117,3 +1117,9 @@
 .admin-unread{background:#e03131;color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:2px 8px;margin-left:auto;margin-right:6px}
 
 img.admin-brand-mark{border:0;border-radius:50%;object-fit:contain;display:block;background:transparent}
+.match-manager-score > div > strong .cb-name{font-size:15px;white-space:normal}
+.admin-match-teams b .cb-name{font-size:13px;white-space:normal;max-width:150px}
+.admin-match-teams b{display:flex;justify-content:center}
+.match-manager-score > div > strong{display:flex;justify-content:center}
+.match-manager-score > div:first-child > strong{justify-content:flex-start}
+.match-manager-score > div:last-child > strong{justify-content:flex-end}

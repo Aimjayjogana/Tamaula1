@@ -15,9 +15,13 @@ import {
   limitStrings,
   loginLimiter,
   registerLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
   EMAIL_PATTERN,
   DUMMY_PASSWORD_HASH
 } from '../middleware/security.js';
+import crypto from 'crypto';
+import { sendMail, brandedEmail } from '../utils/mailer.js';
 
 const r = Router();
 
@@ -444,5 +448,130 @@ r.post('/login', loginLimiter, limitStrings({ email: 254, password: MAX_PASSWORD
     next(e);
   }
 });
+
+
+// ============================================
+// PASSWORD RESET
+// POST /api/auth/forgot-password  { email }
+// POST /api/auth/reset-password   { token, password }
+// ============================================
+
+const RESET_WINDOW_MINUTES = 30;
+
+function siteUrl() {
+  return String(process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim().replace(/\/+$/, '');
+}
+
+r.post(
+  '/forgot-password',
+  forgotPasswordLimiter,
+  limitStrings({ email: 254 }),
+  async (req, res) => {
+    // The answer is always the same, so nobody can use this form to
+    // discover which email addresses have an account.
+    res.json({
+      message:
+        'If an account exists for that email, we have sent a reset link. It stays valid for 30 minutes.'
+    });
+
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
+
+      if (!EMAIL_PATTERN.test(email)) return;
+
+      const user = await User.findOne({ email }).select('+passwordResetExpires');
+
+      if (!user || user.status === 'rejected') return;
+
+      // Do not let anyone flood an inbox: one email per minute per account.
+      if (
+        user.passwordResetExpires &&
+        user.passwordResetExpires.getTime() - Date.now() > (RESET_WINDOW_MINUTES - 1) * 60 * 1000
+      ) {
+        return;
+      }
+
+      const token = crypto.randomBytes(32).toString('hex');
+
+      user.passwordResetTokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      user.passwordResetExpires = new Date(Date.now() + RESET_WINDOW_MINUTES * 60 * 1000);
+      await user.save();
+
+      const link = `${siteUrl()}/reset-password?token=${token}`;
+
+      const { html, text } = brandedEmail({
+        title: 'Reset your password',
+        paragraphs: [
+          `Hello ${user.name},`,
+          `We received a request to reset the password for your TAMAULA account. This link works for ${RESET_WINDOW_MINUTES} minutes and can be used once.`,
+          'If you did not ask for this, you can ignore this email. Your password will not change.'
+        ],
+        buttonLabel: 'Choose a new password',
+        buttonUrl: link
+      });
+
+      await sendMail({ to: user.email, subject: 'Reset your TAMAULA password', html, text });
+    } catch (error) {
+      console.error('forgot-password error:', error.message);
+    }
+  }
+);
+
+r.post(
+  '/reset-password',
+  resetPasswordLimiter,
+  limitStrings({ token: 128, password: MAX_PASSWORD_LENGTH }),
+  async (req, res, next) => {
+    try {
+      const { token, password } = req.body || {};
+
+      if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+        return res.status(400).json({
+          message: 'This reset link is not valid. Please request a new one.'
+        });
+      }
+
+      if (typeof password !== 'string' || password.length < 8) {
+        return res.status(400).json({
+          message: 'Password must contain at least 8 characters.'
+        });
+      }
+
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+      const user = await User.findOne({
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpires: { $gt: new Date() }
+      }).select('+passwordResetTokenHash +passwordResetExpires');
+
+      if (!user) {
+        return res.status(400).json({
+          message: 'This reset link is invalid or has expired. Please request a new one.'
+        });
+      }
+
+      user.password = await bcrypt.hash(password, 12);
+      user.passwordResetTokenHash = null;
+      user.passwordResetExpires = null;
+      user.passwordChangedAt = new Date();
+      await user.save();
+
+      const { html, text } = brandedEmail({
+        title: 'Your password was changed',
+        paragraphs: [
+          `Hello ${user.name},`,
+          'The password for your TAMAULA account was just changed, and all other devices were signed out.',
+          'If this was not you, reset your password again immediately and write to tamaulateam@gmail.com.'
+        ]
+      });
+
+      sendMail({ to: user.email, subject: 'Your TAMAULA password was changed', html, text });
+
+      res.json({ message: 'Password updated. You can now sign in with your new password.' });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 export default r;

@@ -10,6 +10,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import { api } from "./api";
+import ClubBadge from "./ClubBadge";
 
 /* =====================================================
    SUPER ADMIN: CLUB SUBSCRIPTION PRICING
@@ -428,6 +429,7 @@ export default function SubscriptionPricing() {
                       <tr>
                         <th>Club</th>
                         <th>Amount</th>
+                        <th>Method</th>
                         <th>Status</th>
                         <th>Paid</th>
                         <th>Expires</th>
@@ -437,16 +439,24 @@ export default function SubscriptionPricing() {
                       {payments.map(payment => (
                         <tr key={payment.id}>
                           <td>
-                            {payment.club?.name || "—"}
-                            {payment.club?.lga ? ` (${payment.club.lga})` : ""}
+                            <ClubBadge club={payment.club} size={26} fallback="—" />
+                            {payment.club?.lga ? <small style={{ opacity: 0.6 }}> ({payment.club.lga})</small> : null}
                           </td>
-                          <td>{formatNaira(payment.amount)}</td>
+                          <td>{payment.amount > 0 ? formatNaira(payment.amount) : "Free"}</td>
+                          <td>
+                            {payment.provider === "manual"
+                              ? `Recorded: ${String(payment.method || "manual").replace("_", " ")}`
+                              : "Paystack"}
+                            {payment.recordedByName ? (
+                              <small style={{ display: "block", opacity: 0.6 }}>by {payment.recordedByName}</small>
+                            ) : null}
+                          </td>
                           <td>
                             <span
                               className={`admin-status ${
                                 payment.status === "success"
                                   ? "approved"
-                                  : payment.status === "failed"
+                                  : payment.status === "failed" || payment.status === "reversed"
                                     ? "rejected"
                                     : "pending"
                               }`}

@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { api } from './api';
 import { formatNaira } from './SubscriptionPricing';
+import ClubBadge, { ClubSelect } from './ClubBadge';
+import MatchSheetButton from './MatchSheetButton';
+import { ShareResultButton } from './ResultCard';
 
 /* =====================================================
    COMPETITION MANAGER
@@ -341,13 +344,13 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
 
     return (
       <div className="cm-match" key={match._id}>
-        <span>{match.homeClub?.name || 'TBC'}</span>
+        <span><ClubBadge club={match.homeClub} size={26} fallback="TBC" /></span>
         <span className="cm-score">
           {match.status === 'completed' || match.status === 'live'
             ? `${match.homeScore} - ${match.awayScore}`
             : 'vs'}
         </span>
-        <span className="away">{match.awayClub?.name || 'TBC'}</span>
+        <span className="away"><ClubBadge club={match.awayClub} size={26} reverse fallback="TBC" /></span>
 
         <div className="cm-meta">
           <span>{when(match.kickoff)}</span>
@@ -358,6 +361,11 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
               Penalties {match.homePenalties} - {match.awayPenalties}
             </span>
           )}
+
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+            <MatchSheetButton matchId={match._id} />
+            {(match.status === 'completed' || match.status === 'live') && <ShareResultButton match={match} label="Share" />}
+          </span>
         </div>
 
         {needsPens && match.stage === 'knockout' && match.homeScore === match.awayScore && !hasPens && (
@@ -463,7 +471,7 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
 
           {overview.champion && (
             <div className="cm-champion" style={{ marginTop: 14 }}>
-              <Crown size={20} /> Champion: {overview.champion.name}
+              <Crown size={20} /> Champion: <ClubBadge club={overview.champion} size={32} />
             </div>
           )}
 
@@ -630,7 +638,7 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
                       {overview.clubs.map((item, index) => (
                         <tr key={item.registrationId}>
                           <td>{index + 1}</td>
-                          <td>{item.club.name}</td>
+                          <td><ClubBadge club={item.club} size={26} /></td>
                           <td>
                             <select
                               value={item.group || ''}
@@ -749,7 +757,7 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
                           {rows.map((row, index) => (
                             <tr key={row.club._id}>
                               <td>{index + 1}</td>
-                              <td>{row.club.name}</td>
+                              <td><ClubBadge club={row.club} size={26} /></td>
                               <td>{row.played}</td>
                               <td>{row.wins}</td>
                               <td>{row.draws}</td>
@@ -777,25 +785,25 @@ export default function CompetitionManager({ apiBase, theme = 'dark' }) {
               <form className="cm-form" onSubmit={addFriendly}>
                 <label>
                   Home club
-                  <select required value={friendly.homeClub} onChange={e => setFriendly({ ...friendly, homeClub: e.target.value })}>
-                    <option value="">Select club</option>
-                    {allClubs.map(club => (
-                      <option key={club._id} value={club._id}>
-                        {club.name} ({club.lga})
-                      </option>
-                    ))}
-                  </select>
+                  <ClubSelect
+                    required
+                    clubs={allClubs}
+                    value={friendly.homeClub}
+                    placeholder="Select club"
+                    disabledIds={[friendly.awayClub].filter(Boolean)}
+                    onChange={id => setFriendly({ ...friendly, homeClub: id })}
+                  />
                 </label>
                 <label>
                   Away club
-                  <select required value={friendly.awayClub} onChange={e => setFriendly({ ...friendly, awayClub: e.target.value })}>
-                    <option value="">Select club</option>
-                    {allClubs.map(club => (
-                      <option key={club._id} value={club._id}>
-                        {club.name} ({club.lga})
-                      </option>
-                    ))}
-                  </select>
+                  <ClubSelect
+                    required
+                    clubs={allClubs}
+                    value={friendly.awayClub}
+                    placeholder="Select club"
+                    disabledIds={[friendly.homeClub].filter(Boolean)}
+                    onChange={id => setFriendly({ ...friendly, awayClub: id })}
+                  />
                 </label>
                 <label>
                   Kick-off

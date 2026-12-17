@@ -141,3 +141,6 @@ export function goToPayment(url) {
 
   window.location.href = parsed.toString();
 }
+
+// Full URL of an API path (used for links that the browser opens directly).
+export const apiUrl = path => `${API}${path.startsWith('/') ? path : `/${path}`}`;

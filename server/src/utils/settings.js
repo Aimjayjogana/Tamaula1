@@ -72,3 +72,16 @@ export function durationLabel(months) {
   if (months === 1) return 'monthly';
   return `${months}-month`;
 }
+
+/** Current discipline rules (defaults apply until the Super Admin changes them). */
+export async function getDisciplineRules() {
+  const settings = await getPlatformSettings();
+  const d = settings.discipline || {};
+
+  return {
+    enabled: d.enabled !== false,
+    yellowCardsForSuspension: d.yellowCardsForSuspension ?? 3,
+    yellowSuspensionMatches: d.yellowSuspensionMatches ?? 1,
+    redCardSuspensionMatches: d.redCardSuspensionMatches ?? 1
+  };
+}

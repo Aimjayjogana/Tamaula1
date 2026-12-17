@@ -199,6 +199,8 @@ export function createCompetitionToolsRouter() {
       Match.find({ competition: competition._id })
         .populate('homeClub', 'name logo')
         .populate('awayClub', 'name logo')
+        .populate('competition', 'name')
+        .populate('events.player', 'fullName jerseyNumber')
         .sort('kickoff'),
       calculateStandings(competition._id)
     ]);

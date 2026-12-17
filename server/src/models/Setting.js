@@ -63,6 +63,37 @@ const schema = new mongoose.Schema(
       }
     },
 
+    // Discipline rules used for automatic player suspensions.
+    discipline: {
+      enabled: { type: Boolean, default: true },
+
+      // Every Nth yellow card (within one competition) causes a ban.
+      yellowCardsForSuspension: {
+        type: Number,
+        default: 3,
+        min: [1, 'Yellow card limit must be at least 1.'],
+        max: [10, 'Yellow card limit cannot exceed 10.'],
+        validate: { validator: Number.isInteger, message: 'Yellow card limit must be a whole number.' }
+      },
+
+      yellowSuspensionMatches: {
+        type: Number,
+        default: 1,
+        min: [1, 'A ban must be at least 1 match.'],
+        max: [5, 'A yellow card ban cannot exceed 5 matches.'],
+        validate: { validator: Number.isInteger, message: 'Ban length must be a whole number of matches.' }
+      },
+
+      // Red card, or two yellow cards in the same match.
+      redCardSuspensionMatches: {
+        type: Number,
+        default: 1,
+        min: [1, 'A ban must be at least 1 match.'],
+        max: [10, 'A red card ban cannot exceed 10 matches.'],
+        validate: { validator: Number.isInteger, message: 'Ban length must be a whole number of matches.' }
+      }
+    },
+
     // Audit trail of the most recent price changes.
     priceHistory: {
       type: [priceChangeSchema],

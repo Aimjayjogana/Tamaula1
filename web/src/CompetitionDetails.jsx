@@ -10,10 +10,14 @@ import {
   MapPin,
   Clock,
   AlertCircle,
-  Medal
+  Medal,
+  ShieldAlert
 } from 'lucide-react';
 
 import { api } from './api';
+import ClubBadge from './ClubBadge';
+import SponsorBanner from './SponsorBanner';
+import { ShareResultButton } from './ResultCard';
 import './Competitions.css';
 
 function tabsFor(format) {
@@ -26,6 +30,7 @@ function tabsFor(format) {
     'Clubs',
     format === 'groups' ? 'Group Tables' : 'Standings',
     'Top Scorers',
+    'Discipline',
     'Fixtures & Results'
   ];
 }
@@ -64,6 +69,7 @@ function CompetitionDetails() {
   const [standings, setStandings] = useState([]);
   const [scorers, setScorers] = useState([]);
   const [matches, setMatches] = useState([]);
+  const [discipline, setDiscipline] = useState({ suspended: [], cards: [], rules: null });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -81,13 +87,15 @@ function CompetitionDetails() {
           clubsData,
           standingsData,
           scorersData,
-          matchesData
+          matchesData,
+          disciplineData
         ] = await Promise.all([
           api(`/public/competitions/${slug}`),
           api(`/public/competitions/${slug}/clubs`),
           api(`/public/competitions/${slug}/standings`),
           api(`/public/competitions/${slug}/top-scorers`),
-          api(`/public/competitions/${slug}/matches`)
+          api(`/public/competitions/${slug}/matches`),
+          api(`/public/competitions/${slug}/discipline`).catch(() => null)
         ]);
 
         if (!active) return;
@@ -97,6 +105,7 @@ function CompetitionDetails() {
         setStandings(Array.isArray(standingsData) ? standingsData : []);
         setScorers(Array.isArray(scorersData) ? scorersData : []);
         setMatches(Array.isArray(matchesData) ? matchesData : []);
+        setDiscipline(disciplineData || { suspended: [], cards: [], rules: null });
       } catch (err) {
         if (active) {
           setError(err.message || 'Unable to load this competition.');
@@ -183,8 +192,7 @@ function CompetitionDetails() {
                 <td>{index + 1}</td>
 
                 <td className="competition-table-club">
-                  {row.club?.logo && <img src={row.club.logo} alt="" />}
-                  <strong>{row.club?.name || 'Unknown club'}</strong>
+                  <ClubBadge club={row.club} size={30} fallback="Unknown club" nameClassName="cb-strong" />
                 </td>
 
                 <td>{row.played}</td>
@@ -290,6 +298,8 @@ function CompetitionDetails() {
         </section>
 
         {/* NAVIGATION TABS */}
+
+        <SponsorBanner competition={competition._id} padded={false} className="competition-sponsor" />
 
         <nav className="competition-tabs">
           {tabs.map(tab => (
@@ -473,6 +483,90 @@ function CompetitionDetails() {
           </section>
         )}
 
+        {/* DISCIPLINE */}
+
+        {activeTab === 'Discipline' && (
+          <section className="competition-section">
+            <div className="competition-section-heading">
+              <div>
+                <span className="section-kicker">FAIR PLAY</span>
+                <h2>Cards and suspensions</h2>
+                {discipline.rules?.enabled && (
+                  <p>
+                    {discipline.rules.yellowCardsForSuspension} yellow cards earn a{' '}
+                    {discipline.rules.yellowSuspensionMatches}-match ban. A red card (or two yellows in one match) earns a{' '}
+                    {discipline.rules.redCardSuspensionMatches}-match ban.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <h3 className="competition-group-title">
+              <ShieldAlert size={18} style={{ verticalAlign: '-3px' }} /> Currently suspended
+            </h3>
+
+            {!discipline.suspended.length ? (
+              <div className="competition-empty">Nobody is suspended right now.</div>
+            ) : (
+              <div className="competition-table-wrapper">
+                <table className="competition-table">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th>Club</th>
+                      <th>Reason</th>
+                      <th>Matches left</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {discipline.suspended.map(item => (
+                      <tr key={item.playerId}>
+                        <td><strong>{item.name}</strong></td>
+                        <td style={{ textAlign: 'left' }}>
+                          <ClubBadge club={item.club} size={28} nameClassName="cb-strong" />
+                        </td>
+                        <td>{item.bans[0]?.reason}</td>
+                        <td>{item.bans.reduce((sum, ban) => sum + ban.remaining, 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <h3 className="competition-group-title">Cards this season</h3>
+
+            {!discipline.cards.length ? (
+              <div className="competition-empty">No cards have been shown yet.</div>
+            ) : (
+              <div className="competition-table-wrapper">
+                <table className="competition-table">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th>Club</th>
+                      <th>Yellow</th>
+                      <th>Red</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {discipline.cards.map(item => (
+                      <tr key={item.playerId}>
+                        <td><strong>{item.name}</strong></td>
+                        <td style={{ textAlign: 'left' }}>
+                          <ClubBadge club={item.club} size={28} nameClassName="cb-strong" />
+                        </td>
+                        <td>{item.yellowCards}</td>
+                        <td>{item.redCards}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* TOP SCORERS */}
 
         {activeTab === 'Top Scorers' && (
@@ -514,7 +608,7 @@ function CompetitionDetails() {
                     <div className="scorer-player-info">
                       <h3>{scorer.player.fullName}</h3>
                       <p>
-                        {scorer.club?.name || 'Club not available'}
+                        <ClubBadge club={scorer.club} size={20} fallback="Club not available" />
                       </p>
                     </div>
 
@@ -563,12 +657,7 @@ function CompetitionDetails() {
 
                     <div className="competition-match-teams">
                       <div className="match-team">
-                        {match.homeClub?.logo ? (
-                          <img src={match.homeClub.logo} alt="" />
-                        ) : (
-                          <Trophy size={24} />
-                        )}
-                        <strong>{match.homeClub?.name || 'Home club'}</strong>
+                        <ClubBadge club={match.homeClub} size={44} stacked fallback="Home club" />
                       </div>
 
                       <div className="match-score">
@@ -592,12 +681,7 @@ function CompetitionDetails() {
                       </div>
 
                       <div className="match-team away">
-                        <strong>{match.awayClub?.name || 'Away club'}</strong>
-                        {match.awayClub?.logo ? (
-                          <img src={match.awayClub.logo} alt="" />
-                        ) : (
-                          <Trophy size={24} />
-                        )}
+                        <ClubBadge club={match.awayClub} size={44} stacked fallback="Away club" />
                       </div>
                     </div>
 
@@ -611,6 +695,10 @@ function CompetitionDetails() {
                         <MapPin size={14} />
                         {match.venue || 'Venue TBA'}
                       </span>
+
+                      {(match.status === 'completed' || match.status === 'live') && (
+                        <ShareResultButton match={match} label="Share result" style={{ marginLeft: 'auto', color: '#1c3b81' }} />
+                      )}
                     </div>
                   </article>
                 ))}

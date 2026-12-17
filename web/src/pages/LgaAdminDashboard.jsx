@@ -27,6 +27,9 @@ import {
 import { api } from '../api';
 import CompetitionManager, { CompetitionFormatFields, emptyFormatFields } from '../CompetitionManager';
 import Messages from '../Messages';
+import ClubBadge, { ClubSelect, Avatar } from '../ClubBadge';
+import MatchSheetButton from '../MatchSheetButton';
+import { ShareResultButton } from '../ResultCard';
 import { useUnreadMessages } from '../Messages';
 
 /* =====================================================
@@ -633,9 +636,9 @@ export default function LgaAdminDashboard() {
                 {recentMatches.map(match => (
                   <div className="lga-recent-match" key={match._id}>
                     <div className="lga-match-teams">
-                      <strong>{getClubName(match.homeClub)}</strong>
+                      <strong><ClubBadge club={match.homeClub} size={26} /></strong>
                       <span>vs</span>
-                      <strong>{getClubName(match.awayClub)}</strong>
+                      <strong><ClubBadge club={match.awayClub} size={26} /></strong>
                     </div>
 
                     <div className="lga-recent-meta">
@@ -791,9 +794,7 @@ export default function LgaAdminDashboard() {
                   <tr key={club._id}>
                     <td>
                       <div className="lga-table-person">
-                        <div className="lga-avatar lga-club-avatar">
-                          {club.name?.charAt(0).toUpperCase() || 'C'}
-                        </div>
+                        <Avatar src={club.logo} name={club.name} size={42} alt="" />
                         <div>
                           <strong>{club.name}</strong>
                           <span>{club.contactEmail || club.contactPhone || 'No contact details'}</span>
@@ -889,7 +890,7 @@ export default function LgaAdminDashboard() {
                       </div>
                     </td>
 
-                    <td>{getClubName(player.club)}</td>
+                    <td><ClubBadge club={player.club} size={24} fallback="Unknown club" /></td>
                     <td>{player.position || 'Not specified'}</td>
                     <td>{player.jerseyNumber ? `#${player.jerseyNumber}` : '—'}</td>
                     <td><StatusBadge status={player.status} /></td>
@@ -1209,44 +1210,32 @@ export default function LgaAdminDashboard() {
 
               <label>
                 Home club *
-                <select
+                <ClubSelect
                   required
+                  clubs={clubs.filter(club => club.status === 'approved')}
                   value={matchForm.homeClub}
-                  onChange={e => setMatchForm({
+                  placeholder="Choose home club"
+                  disabledIds={[matchForm.awayClub].filter(Boolean)}
+                  onChange={id => setMatchForm({
                     ...matchForm,
-                    homeClub: e.target.value
+                    homeClub: id
                   })}
-                >
-                  <option value="">Choose home club</option>
-                  {clubs
-                    .filter(club => club.status === 'approved')
-                    .map(club => (
-                      <option key={club._id} value={club._id}>
-                        {club.name}
-                      </option>
-                    ))}
-                </select>
+                />
               </label>
 
               <label>
                 Away club *
-                <select
+                <ClubSelect
                   required
+                  clubs={clubs.filter(club => club.status === 'approved')}
                   value={matchForm.awayClub}
-                  onChange={e => setMatchForm({
+                  placeholder="Choose away club"
+                  disabledIds={[matchForm.homeClub].filter(Boolean)}
+                  onChange={id => setMatchForm({
                     ...matchForm,
-                    awayClub: e.target.value
+                    awayClub: id
                   })}
-                >
-                  <option value="">Choose away club</option>
-                  {clubs
-                    .filter(club => club.status === 'approved')
-                    .map(club => (
-                      <option key={club._id} value={club._id}>
-                        {club.name}
-                      </option>
-                    ))}
-                </select>
+                />
               </label>
 
               <label>
@@ -1317,10 +1306,7 @@ export default function LgaAdminDashboard() {
 
                 <div className="lga-match-main">
                   <div className="lga-match-club">
-                    <div className="lga-match-logo">
-                      {getClubName(match.homeClub).charAt(0).toUpperCase()}
-                    </div>
-                    <strong>{getClubName(match.homeClub)}</strong>
+                    <ClubBadge club={match.homeClub} size={52} stacked />
                   </div>
 
                   <div className="lga-match-score">
@@ -1330,10 +1316,7 @@ export default function LgaAdminDashboard() {
                   </div>
 
                   <div className="lga-match-club">
-                    <div className="lga-match-logo">
-                      {getClubName(match.awayClub).charAt(0).toUpperCase()}
-                    </div>
-                    <strong>{getClubName(match.awayClub)}</strong>
+                    <ClubBadge club={match.awayClub} size={52} stacked />
                   </div>
                 </div>
 
@@ -1347,6 +1330,13 @@ export default function LgaAdminDashboard() {
                     {match.venue || 'Venue TBA'}
                   </span>
                   <span>{match.round || 'Round TBA'}</span>
+
+                  <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+                    <MatchSheetButton matchId={match._id} style={{ color: '#1c3b81' }} />
+                    {(match.status === 'completed' || match.status === 'live') && (
+                      <ShareResultButton match={match} style={{ color: '#1c3b81' }} />
+                    )}
+                  </span>
                 </div>
               </article>
             ))}
@@ -1562,7 +1552,7 @@ export default function LgaAdminDashboard() {
                       </div>
                     </td>
 
-                    <td>{getClubName(item.originalClub || item.player?.club)}</td>
+                    <td><ClubBadge club={item.originalClub || item.player?.club} size={24} fallback="Unknown club" /></td>
                     <td>{item.squadName}</td>
                     <td>{item.category || 'Senior'}</td>
                     <td>{formatDate(item.startDate || item.createdAt)}</td>
@@ -1610,7 +1600,7 @@ export default function LgaAdminDashboard() {
                   {previousCallUps.map(item => (
                     <tr key={item._id}>
                       <td>{getPlayerName(item.player)}</td>
-                      <td>{getClubName(item.originalClub || item.player?.club)}</td>
+                      <td><ClubBadge club={item.originalClub || item.player?.club} size={24} fallback="Unknown club" /></td>
                       <td>{item.squadName}</td>
                       <td>{formatDate(item.startDate || item.createdAt)}</td>
                       <td><StatusBadge status={item.status} /></td>
@@ -1740,6 +1730,10 @@ export default function LgaAdminDashboard() {
           object-fit: contain;
           border-radius: 50%;
         }
+
+        .lga-match-club .cb-name { font-weight: 800; white-space: normal; text-align: center; }
+        .lga-match-teams .cb-name { font-weight: 800; }
+        .lga-match-footer { flex-wrap: wrap; }
 
         .lga-brand strong {
           display: block;

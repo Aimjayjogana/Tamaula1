@@ -4,13 +4,19 @@ import {
   LayoutDashboard, ShieldCheck, Users, Trophy, CalendarDays,
   Menu, X, LogOut, RefreshCw, Check, XCircle, Plus,
   Clock, Activity, ChevronRight, AlertCircle,
-  Edit3, Trash2, Target, Save, Wallet, MessageSquare
+  Edit3, Trash2, Target, Save, Wallet, MessageSquare, Megaphone, ShieldAlert, Banknote
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api } from "./api";
 import LgaAdminManagement from "./LgaAdminManagement";
 import SubscriptionPricing from "./SubscriptionPricing";
 import Messages, { useUnreadMessages } from "./Messages";
+import ClubBadge, { ClubSelect } from "./ClubBadge";
+import SponsorsManager from "./SponsorsManager";
+import ClubSubscriptions from "./ClubSubscriptions";
+import DisciplineAdmin from "./DisciplineAdmin";
+import { ShareResultButton } from "./ResultCard";
+import MatchSheetButton from "./MatchSheetButton";
 import CompetitionManager, { CompetitionFormatFields, emptyFormatFields } from "./CompetitionManager";
 import "./AdminDashboard.css";
 
@@ -21,7 +27,10 @@ const sections = [
   { id: "competitions", label: "Competitions", icon: Trophy },
   { id: "matches", label: "Match centre", icon: CalendarDays },
   { id: "lga-admins", label: "LGA Administrators", icon: Users },
+  { id: "payments", label: "Club payments", icon: Banknote },
   { id: "pricing", label: "Subscription pricing", icon: Wallet },
+  { id: "discipline", label: "Discipline", icon: ShieldAlert },
+  { id: "sponsors", label: "Sponsors", icon: Megaphone },
   { id: "messages", label: "Messages", icon: MessageSquare }
 ];
 
@@ -857,7 +866,7 @@ export default function AdminDashboard() {
                       {clubs.map(club => (
                         <tr key={club._id}>
                           <td>
-                            <b>{club.name}</b>
+                            <b><ClubBadge club={club} size={34} /></b>
                             <small>
                               {club.contactEmail || "Club application"}
                             </small>
@@ -948,7 +957,7 @@ export default function AdminDashboard() {
                       {entries.map(entry => (
                         <tr key={entry._id}>
                           <td>
-                            <b>{entry.club?.name || "Unknown club"}</b>
+                            <b><ClubBadge club={entry.club} size={32} fallback="Unknown club" /></b>
                           </td>
 
                           <td>
@@ -1196,6 +1205,12 @@ export default function AdminDashboard() {
           {/* MESSAGES */}
           {/* ================================= */}
 
+          {section === "payments" && <ClubSubscriptions />}
+
+          {section === "discipline" && <DisciplineAdmin />}
+
+          {section === "sponsors" && <SponsorsManager />}
+
           {section === "messages" && (
             <>
               <div className="admin-section-heading">
@@ -1268,47 +1283,37 @@ export default function AdminDashboard() {
                   <label>
                     Home club
 
-                    <select
+                    <ClubSelect
                       required
+                      clubs={allClubs}
                       value={matchForm.homeClub}
-                      onChange={e =>
+                      placeholder="Select home club"
+                      disabledIds={[matchForm.awayClub].filter(Boolean)}
+                      onChange={id =>
                         setMatchForm({
                           ...matchForm,
-                          homeClub: e.target.value
+                          homeClub: id
                         })
                       }
-                    >
-                      <option value="">Select home club</option>
-
-                      {allClubs.map(c => (
-                        <option key={c._id} value={c._id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
 
                   <label>
                     Away club
 
-                    <select
+                    <ClubSelect
                       required
+                      clubs={allClubs}
                       value={matchForm.awayClub}
-                      onChange={e =>
+                      placeholder="Select away club"
+                      disabledIds={[matchForm.homeClub].filter(Boolean)}
+                      onChange={id =>
                         setMatchForm({
                           ...matchForm,
-                          awayClub: e.target.value
+                          awayClub: id
                         })
                       }
-                    >
-                      <option value="">Select away club</option>
-
-                      {allClubs.map(c => (
-                        <option key={c._id} value={c._id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
 
                   <label>
@@ -1394,7 +1399,7 @@ export default function AdminDashboard() {
 
                     <div className="admin-match-teams">
                       <b>
-                        {match.homeClub?.name || "Home club"}
+                        <ClubBadge club={match.homeClub} size={44} stacked fallback="Home club" />
                       </b>
 
                       <strong>
@@ -1402,7 +1407,7 @@ export default function AdminDashboard() {
                       </strong>
 
                       <b>
-                        {match.awayClub?.name || "Away club"}
+                        <ClubBadge club={match.awayClub} size={44} stacked fallback="Away club" />
                       </b>
                     </div>
 
@@ -1415,6 +1420,15 @@ export default function AdminDashboard() {
                           : "Date not set"}
                       </span>
 
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+
+                        <MatchSheetButton matchId={match._id} />
+
+                        {(match.status === "completed" || match.status === "live") && (
+
+                          <ShareResultButton match={match} label="Share" />
+
+                        )}
                       <button
                         disabled={busy === match._id}
                         onClick={() => openMatchManager(match)}
@@ -1423,6 +1437,8 @@ export default function AdminDashboard() {
                           ? "Loading..."
                           : "Manage match"}
                       </button>
+
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -1469,7 +1485,7 @@ export default function AdminDashboard() {
                     <div className="match-manager-score">
                       <div>
                         <strong>
-                          {selectedMatch.homeClub?.name}
+                          <ClubBadge club={selectedMatch.homeClub} size={56} stacked />
                         </strong>
 
                         <small>HOME</small>
@@ -1489,7 +1505,7 @@ export default function AdminDashboard() {
 
                       <div>
                         <strong>
-                          {selectedMatch.awayClub?.name}
+                          <ClubBadge club={selectedMatch.awayClub} size={56} stacked />
                         </strong>
 
                         <small>AWAY</small>
@@ -1579,27 +1595,19 @@ export default function AdminDashboard() {
                         <label>
                           Club
 
-                          <select
+                          <ClubSelect
                             required
+                            clubs={[selectedMatch.homeClub, selectedMatch.awayClub].filter(Boolean)}
                             value={eventForm.club}
-                            onChange={e =>
+                            placeholder="Select club"
+                            onChange={id =>
                               setEventForm({
                                 ...eventForm,
-                                club: e.target.value,
+                                club: id,
                                 player: ""
                               })
                             }
-                          >
-                            <option value="">Select club</option>
-
-                            <option value={selectedMatch.homeClub?._id}>
-                              {selectedMatch.homeClub?.name}
-                            </option>
-
-                            <option value={selectedMatch.awayClub?._id}>
-                              {selectedMatch.awayClub?.name}
-                            </option>
-                          </select>
+                          />
                         </label>
 
                         <label>
@@ -1751,7 +1759,7 @@ export default function AdminDashboard() {
 
                                   {" · "}
 
-                                  {event.club?.name || "Unknown club"}
+                                  <ClubBadge club={event.club} size={18} fallback="Unknown club" />
                                 </span>
 
                                 {event.notes && (

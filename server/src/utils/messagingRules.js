@@ -92,46 +92,75 @@ async function recipientFilter(user) {
   return null;
 }
 
-/** Adds a readable label (club name, LGA...) to each user. */
-async function describeUsers(users) {
+/**
+ * Describes accounts for display: clubs appear with their club name and logo,
+ * players with their name and photo, administrators with the TAMAULA mark.
+ */
+export async function describeUsers(users) {
   const ids = users.map(user => user._id);
 
   const [clubs, players] = await Promise.all([
-    Club.find({ manager: { $in: ids } }).select('name manager'),
-    Player.find({ user: { $in: ids } }).select('user club').populate('club', 'name')
+    Club.find({ manager: { $in: ids } }).select('name logo manager'),
+    Player.find({ user: { $in: ids } }).select('user fullName profilePicture club').populate('club', 'name logo')
   ]);
 
-  const clubByManager = new Map(clubs.map(club => [String(club.manager), club.name]));
-  const clubByPlayer = new Map(
-    players.map(player => [String(player.user), player.club?.name || ''])
-  );
+  const clubByManager = new Map(clubs.map(club => [String(club.manager), club]));
+  const playerByUser = new Map(players.map(player => [String(player.user), player]));
 
   return users.map(user => {
-    let label = '';
+    const base = { id: user._id, role: user.role, name: user.name, label: '', subtitle: '', avatar: '' };
 
-    if (user.role === 'club') label = clubByManager.get(String(user._id)) || 'Club';
-    if (user.role === 'player') label = clubByPlayer.get(String(user._id)) || 'Player';
-    if (user.role === 'lga_admin') label = `${user.lga} LGA`;
-    if (user.role === 'super_admin') label = 'TAMAULA Administration';
+    if (user.role === 'club') {
+      const club = clubByManager.get(String(user._id));
+      return { ...base, name: club?.name || user.name, subtitle: club ? user.name : '', label: 'Club', avatar: club?.logo || '' };
+    }
 
-    return {
-      id: user._id,
-      name: user.name,
-      role: user.role,
-      label
-    };
+    if (user.role === 'player') {
+      const player = playerByUser.get(String(user._id));
+      return {
+        ...base,
+        name: player?.fullName || user.name,
+        label: player?.club?.name || 'Player',
+        clubLogo: player?.club?.logo || '',
+        avatar: player?.profilePicture || ''
+      };
+    }
+
+    if (user.role === 'lga_admin') return { ...base, label: `${user.lga} LGA`, avatar: '/brand.png' };
+
+    return { ...base, label: 'TAMAULA Administration', avatar: '/brand.png' };
   });
 }
 
 export async function getContacts(user, { q = '', limit = 40 } = {}) {
-  const filter = await recipientFilter(user);
+  const permitted = await recipientFilter(user);
 
-  if (!filter) return [];
+  if (!permitted) return [];
 
+  let filter = permitted;
   const text = String(q).trim().slice(0, 60);
 
   if (text) {
-    filter.name = { $regex: escapeRegex(text), $options: 'i' };
+    const pattern = { $regex: escapeRegex(text), $options: 'i' };
+
+    // Search by the name people actually see: club name, player name or account name.
+    const [clubs, players] = await Promise.all([
+      Club.find({ name: pattern }).select('manager').limit(100),
+      Player.find({ fullName: pattern, user: { $ne: null } }).select('user').limit(100)
+    ]);
+
+    filter = {
+      $and: [
+        permitted,
+        {
+          $or: [
+            { name: pattern },
+            { _id: { $in: clubs.map(club => club.manager).filter(Boolean) } },
+            { _id: { $in: players.map(player => player.user) } }
+          ]
+        }
+      ]
+    };
   }
 
   const users = await User.find(filter)

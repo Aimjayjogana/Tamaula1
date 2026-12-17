@@ -93,3 +93,19 @@ export const registerLimiter = rateLimit({
 
 // Used so an unknown email takes as long to reject as a wrong password.
 export const DUMMY_PASSWORD_HASH = '$2a$12$BDp.SJQWnYUQtqu46JwPQ.QCaLa.G5Uj16a2743wup5lPQz5mXAP6';
+
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many reset requests. Please try again in an hour.' }
+});
+
+export const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please wait a few minutes and try again.' }
+});

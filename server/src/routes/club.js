@@ -10,6 +10,7 @@ import CompetitionRegistration from '../models/CompetitionRegistration.js';
 import Transfer from '../models/Transfer.js';
 import Match from '../models/Match.js';
 import { getSubscriptionPricing } from '../utils/settings.js';
+import { clubSuspensions, suspendedForMatch } from '../utils/discipline.js';
 
 const r = Router();
 
@@ -413,6 +414,7 @@ r.get('/matches', async (req, res, next) => {
       .populate('homeClub', 'name logo')
       .populate('awayClub', 'name logo')
       .populate('competition', 'name slug')
+      .populate('events.player', 'fullName jerseyNumber')
       .sort({ kickoff: 1 });
 
     res.json(matches);
@@ -425,6 +427,45 @@ r.get('/matches', async (req, res, next) => {
 // ======================================
 // MATCH LINEUP
 // ======================================
+
+// ============================================
+// SUSPENSIONS
+// GET /api/club/suspensions            all currently suspended players
+// GET /api/club/matches/:id/suspended  who cannot play in one match
+// ============================================
+
+r.get('/suspensions', async (req, res, next) => {
+  try {
+    res.json({ suspensions: await clubSuspensions(own(req)) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+r.get('/matches/:id/suspended', async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid match ID.' });
+    }
+
+    const match = await Match.findOne({
+      _id: req.params.id,
+      $or: [{ homeClub: own(req) }, { awayClub: own(req) }]
+    }).select('competition homeClub awayClub');
+
+    if (!match) {
+      return res.status(404).json({ message: 'Match not found for your club.' });
+    }
+
+    const blocked = await suspendedForMatch(match);
+
+    res.json({
+      suspended: blocked.filter(item => item.club === String(own(req)))
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 
 r.put('/matches/:id/lineup', async (req, res, next) => {
   try {
@@ -488,6 +529,20 @@ r.put('/matches/:id/lineup', async (req, res, next) => {
     if (players.length !== playerIds.length) {
       return res.status(400).json({
         message: 'Lineup includes a player outside your approved roster.'
+      });
+    }
+
+    // Suspended players cannot be selected.
+    const blocked = await suspendedForMatch(match);
+    const blockedIds = new Set(blocked.map(item => item.playerId));
+    const selectedBlocked = players.filter(player => blockedIds.has(String(player._id)));
+
+    if (selectedBlocked.length) {
+      const named = await Player.find({ _id: { $in: selectedBlocked.map(p => p._id) } }).select('fullName');
+
+      return res.status(422).json({
+        message: `${named.map(p => p.fullName).join(', ')} ${named.length > 1 ? 'are' : 'is'} suspended for this match. Remove ${named.length > 1 ? 'them' : 'the player'} from the lineup.`,
+        suspendedPlayers: selectedBlocked.map(p => String(p._id))
       });
     }
 

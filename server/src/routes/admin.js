@@ -17,7 +17,9 @@ import Setting from "../models/Setting.js";
 import {
   getPlatformSettings,
   getSubscriptionPricing,
+  getDisciplineRules,
 } from "../utils/settings.js";
+import { allActiveSuspensions } from "../utils/discipline.js";
 
 const r = Router();
 
@@ -511,6 +513,7 @@ r.get("/matches", async (req, res, next) => {
       .populate("homeClub", "name logo")
       .populate("awayClub", "name logo")
       .populate("competition", "name season")
+      .populate("events.player", "fullName jerseyNumber")
       .sort({ kickoff: -1 });
 
     res.json(matches);
@@ -992,6 +995,8 @@ async function buildSubscriptionSettingsResponse() {
           _id: null,
           totalKobo: { $sum: "$amount" },
           count: { $sum: 1 },
+          manualCount: { $sum: { $cond: [{ $eq: ["$provider", "manual"] }, 1, 0] } },
+          manualKobo: { $sum: { $cond: [{ $eq: ["$provider", "manual"] }, "$amount", 0] } },
         },
       },
     ]),
@@ -1026,6 +1031,8 @@ async function buildSubscriptionSettingsResponse() {
       activeSubscribers: activeClubs,
       successfulPayments: revenue[0]?.count || 0,
       totalCollected: (revenue[0]?.totalKobo || 0) / 100,
+      manualPayments: revenue[0]?.manualCount || 0,
+      manualCollected: (revenue[0]?.manualKobo || 0) / 100,
     },
     history,
   };
@@ -1141,6 +1148,81 @@ r.put("/settings/subscription", async (req, res, next) => {
   }
 });
 
+// ============================================
+// DISCIPLINE RULES (SUPER ADMIN)
+// Controls automatic suspensions. Bans are calculated from recorded
+// cards, so changing a rule applies to all competitions immediately.
+// ============================================
+
+r.get("/settings/discipline", async (req, res, next) => {
+  try {
+    res.json({ rules: await getDisciplineRules() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+r.put("/settings/discipline", async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const toInt = value => (typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN);
+
+    const next_ = {
+      enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
+      yellowCardsForSuspension: toInt(body.yellowCardsForSuspension),
+      yellowSuspensionMatches: toInt(body.yellowSuspensionMatches),
+      redCardSuspensionMatches: toInt(body.redCardSuspensionMatches),
+    };
+
+    const limits = [
+      ["yellowCardsForSuspension", 1, 10, "Yellow cards before a ban"],
+      ["yellowSuspensionMatches", 1, 5, "Yellow card ban length"],
+      ["redCardSuspensionMatches", 1, 10, "Red card ban length"],
+    ];
+
+    for (const [key, min, max, label] of limits) {
+      const value = next_[key];
+
+      if (!Number.isInteger(value) || value < min || value > max) {
+        return res.status(400).json({
+          message: `${label} must be a whole number from ${min} to ${max}.`,
+        });
+      }
+    }
+
+    const settings = await getPlatformSettings();
+
+    await Setting.updateOne(
+      { _id: settings._id },
+      {
+        $set: {
+          "discipline.enabled": next_.enabled === undefined ? true : next_.enabled,
+          "discipline.yellowCardsForSuspension": next_.yellowCardsForSuspension,
+          "discipline.yellowSuspensionMatches": next_.yellowSuspensionMatches,
+          "discipline.redCardSuspensionMatches": next_.redCardSuspensionMatches,
+          updatedBy: req.user._id,
+        },
+      },
+      { runValidators: true }
+    );
+
+    res.json({
+      message: "Discipline rules updated. Suspensions now follow the new rules.",
+      rules: await getDisciplineRules(),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+r.get("/discipline/suspensions", async (req, res, next) => {
+  try {
+    res.json({ suspensions: await allActiveSuspensions() });
+  } catch (error) {
+    next(error);
+  }
+});
+
 r.get("/subscription-payments", async (req, res, next) => {
   try {
     const limit = Math.min(
@@ -1151,7 +1233,7 @@ r.get("/subscription-payments", async (req, res, next) => {
     const payments = await Payment.find({
       purpose: { $in: ["subscription", null] },
     })
-      .populate("club", "name lga")
+      .populate("club", "name lga logo")
       .sort({ createdAt: -1 })
       .limit(limit);
 
@@ -1159,8 +1241,13 @@ r.get("/subscription-payments", async (req, res, next) => {
       payments: payments.map((payment) => ({
         id: payment._id,
         reference: payment.reference,
+        provider: payment.provider || "paystack",
+        method: payment.manualMethod || null,
+        recordedByName: payment.recordedByName || null,
+        note: payment.note || "",
+        reversalReason: payment.reversalReason || null,
         club: payment.club
-          ? { id: payment.club._id, name: payment.club.name, lga: payment.club.lga }
+          ? { _id: payment.club._id, id: payment.club._id, name: payment.club.name, lga: payment.club.lga, logo: payment.club.logo || '' }
           : null,
         amount: payment.amount / 100,
         currency: payment.currency,
